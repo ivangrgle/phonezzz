@@ -1,0 +1,1229 @@
+
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" data-glass="on">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" id="meta-theme" content="#050505">
+<meta name="format-detection" content="telephone=no">
+<title>Phonezzz — смарт-кликер</title>
+<script src="https://telegram.org/js/telegram-web-app.js"defer></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+:root{--bg:#050505;--ink:#FFFFFF;--ink-rgb:255,255,255;--bg-rgb:5,5,5;--hot:#ff453a;--hot-rgb:255,69,58;--shadow:rgba(0,0,0,.55);--scrim:rgba(0,0,0,.62);--fd:'Unbounded Variable',system-ui,sans-serif;--fb:'Manrope Variable',system-ui,-apple-system,sans-serif}
+[data-theme="light"]{--bg:#FFFFFF;--ink:#050505;--ink-rgb:5,5,5;--bg-rgb:255,255,255;--hot:#e0342b;--hot-rgb:224,52,43;--shadow:rgba(5,5,5,.22);--scrim:rgba(5,5,5,.45)}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+body{background:var(--bg);color:var(--ink);font-family:var(--fb);font-size:14px;line-height:1.4;transition:background-color .3s,color .3s}
+img{-webkit-user-drag:none;pointer-events:none}
+button{font-family:inherit;color:inherit;cursor:pointer;background:none;border:0;touch-action:manipulation}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:12px}
+[hidden]{display:none!important}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;background:var(--bg);transition:background-color .3s}
+.blob{position:absolute;width:64vmax;height:64vmax;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(var(--ink-rgb),.09),transparent 62%)}
+.b1{top:-24vmax;left:-22vmax;animation:drift1 30s ease-in-out infinite alternate}
+.b2{bottom:-26vmax;right:-22vmax;background:radial-gradient(circle at 50% 50%,rgba(var(--ink-rgb),.07),transparent 60%);animation:drift2 38s ease-in-out infinite alternate}
+.grid-layer{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(var(--ink-rgb),.05) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--ink-rgb),.05) 1px,transparent 1px);background-size:34px 34px;-webkit-mask-image:radial-gradient(85% 70% at 50% 42%,#000,transparent);mask-image:radial-gradient(85% 70% at 50% 42%,#000,transparent)}
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.05;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")}
+@keyframes drift1{from{transform:translate(0,0) scale(1)}to{transform:translate(9vmax,7vmax) scale(1.15)}}
+@keyframes drift2{from{transform:translate(0,0) scale(1.1)}to{transform:translate(-8vmax,-6vmax) scale(.95)}}
+.app{position:relative;z-index:1;height:100vh;height:var(--tg-vh,100dvh);max-width:520px;margin:0 auto}
+main{position:absolute;inset:0}
+.panel{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(78px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .22s ease,transform .28s cubic-bezier(.3,.8,.3,1);scrollbar-width:thin;scrollbar-color:rgba(var(--ink-rgb),.25) transparent}
+.panel.active{opacity:1;transform:none;pointer-events:auto}
+.panel::-webkit-scrollbar{width:5px}
+.panel::-webkit-scrollbar-track{background:transparent}
+.panel::-webkit-scrollbar-thumb{background:rgba(var(--ink-rgb),.18);border-radius:99px}
+.panel::-webkit-scrollbar-thumb:hover{background:rgba(var(--ink-rgb),.38)}
+.glass{position:relative;border-radius:18px;transition:background-color .3s,border-color .3s,box-shadow .3s}
+[data-glass="on"] .glass{background:rgba(var(--ink-rgb),.055);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);border:1px solid rgba(var(--ink-rgb),.16);box-shadow:inset 0 1px 0 rgba(var(--ink-rgb),.18),inset 0 -1px 0 rgba(var(--ink-rgb),.05),inset 1px 0 0 rgba(var(--ink-rgb),.06),0 10px 30px rgba(var(--bg-rgb),.35)}
+[data-glass="on"] .glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(var(--ink-rgb),.13),transparent 26%,transparent 74%,rgba(var(--ink-rgb),.05));opacity:.75}
+[data-glass="off"] .glass{background:var(--bg);border:1px solid rgba(var(--ink-rgb),.32);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-glass="off"] .glass::before{display:none}
+.topbar{position:absolute;left:12px;right:12px;top:calc(8px + env(safe-area-inset-top));z-index:60;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:18px}
+.logo{display:flex;align-items:center;gap:9px;margin-right:auto;min-width:0}
+.logo-mark{width:32px;height:32px;flex:none;border-radius:10px;background:var(--ink);color:var(--bg);display:grid;place-items:center;transition:background-color .3s,color .3s}
+.logo-mark svg{width:18px;height:18px}
+.logo-txt{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.logo-name{font:700 13px var(--fd);letter-spacing:.02em;white-space:nowrap}
+.logo-sub{font:700 8px var(--fb);letter-spacing:.22em;text-transform:uppercase;color:rgba(var(--ink-rgb),.5);white-space:nowrap}
+.icon-btn{width:38px;height:38px;flex:none;border-radius:12px;border:1px solid rgba(var(--ink-rgb),.24);background:rgba(var(--ink-rgb),.04);color:var(--ink);display:grid;place-items:center;transition:background-color .25s,color .25s,border-color .25s,transform .12s}
+.icon-btn:active{transform:scale(.9)}
+.icon-btn svg{width:19px;height:19px}
+.icon-btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#btn-theme svg{transition:transform .5s cubic-bezier(.3,.8,.3,1)}
+[data-theme="light"] #btn-theme svg{transform:rotate(180deg)}
+#panel-tap{display:flex;flex-direction:column;gap:10px}
+.bal-block{text-align:center;flex:none}
+.bal-label{font:700 9px var(--fd);letter-spacing:.32em;color:rgba(var(--ink-rgb),.5)}
+.bal-value{font-family:var(--fd);font-weight:800;font-size:40px;line-height:1.15;letter-spacing:-.01em;margin-top:2px;white-space:nowrap}
+[data-theme="dark"] .bal-value{text-shadow:0 0 26px rgba(255,255,255,.22)}
+.bal-value .cur{font-family:var(--fb);font-weight:700;font-size:.68em;opacity:.7;margin-left:.14em}
+.bal-value.pop{animation:pop .18s ease-out}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.045)}100%{transform:scale(1)}}
+.chips{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:7px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:99px;border:1px solid rgba(var(--ink-rgb),.18);background:rgba(var(--ink-rgb),.05);font:800 11px var(--fb);white-space:nowrap;transition:background-color .25s,color .25s,border-color .25s}
+.chip svg{width:13px;height:13px;flex:none}
+.chip.mini{padding:3px 8px;font-size:10px}
+.chip.boost{background:var(--ink);color:var(--bg);border-color:var(--ink);animation:pulse 1.2s ease-in-out infinite}
+.chip-bat{border-color:rgba(var(--hot-rgb),.55);color:var(--hot)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.62}}
+.stage{position:relative;flex:1 1 auto;min-height:212px;display:grid;place-items:center;padding-top:16px}
+.stage-cap{position:absolute;top:0;left:2px;right:2px;display:flex;justify-content:space-between;gap:8px;font:700 8.5px var(--fd);letter-spacing:.18em;color:rgba(var(--ink-rgb),.45);pointer-events:none;z-index:5}
+#stage-status.ok{color:var(--ink)}
+#stage-status.err{color:var(--hot)}
+#stage-status.eco{color:var(--ink);animation:pulse 1.2s infinite}
+.spotlight{position:absolute;inset:-12%;pointer-events:none;background:radial-gradient(45% 42% at 50% 46%,rgba(var(--ink-rgb),.08),transparent 70%)}
+.stage-ring{position:absolute;top:50%;left:50%;border-radius:50%;pointer-events:none;border:1px dashed rgba(var(--ink-rgb),.13)}
+.ring-a{width:min(80vw,350px);aspect-ratio:1;animation:spinA 60s linear infinite}
+.ring-b{width:min(62vw,268px);aspect-ratio:1;border-style:dotted;border-color:rgba(var(--ink-rgb),.10);animation:spinB 46s linear infinite}
+@keyframes spinA{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes spinB{from{transform:translate(-50%,-50%) rotate(360deg)}to{transform:translate(-50%,-50%) rotate(0)}}
+.phone-shadow{position:absolute;bottom:1.5%;left:50%;width:62%;height:22px;transform:translateX(-50%);background:radial-gradient(50% 50% at 50% 50%,var(--shadow),transparent 72%);filter:blur(6px);pointer-events:none}
+.phone-persp{perspective:1100px;height:100%;max-height:440px;aspect-ratio:360/740;display:grid;place-items:center;position:relative;z-index:10}
+.phone-bob{width:100%;height:100%;animation:bob 5.4s ease-in-out infinite;cursor:pointer;touch-action:none}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.phone-tilt{position:relative;width:100%;height:100%;transform-style:preserve-3d;will-change:transform;filter:drop-shadow(0 16px 22px var(--shadow));transition:filter .35s}
+.stage.boost .phone-tilt{filter:drop-shadow(0 16px 22px var(--shadow)) drop-shadow(0 0 20px rgba(var(--ink-rgb),.34))}
+.stage.hot .phone-tilt{filter:drop-shadow(0 16px 22px var(--shadow)) drop-shadow(0 0 26px rgba(var(--hot-rgb),.55))}
+.stage.dead .phone-tilt{filter:grayscale(1) brightness(.5) drop-shadow(0 16px 22px var(--shadow))}
+.stage.dead .phone-bob{animation:none}
+.stage.throttled .phone-bob{animation:heatWobble .32s ease-in-out infinite}
+@keyframes heatWobble{0%,100%{transform:rotate(-.7deg) translateY(0)}50%{transform:rotate(.7deg) translateY(-2px)}}
+#phone-back-img{width:100%;height:100%;display:block;object-fit:cover;border-radius:14.8%/7.2%}
+.heat-veil{position:absolute;inset:0;border-radius:14.8%/7.2%;pointer-events:none;opacity:0;background:radial-gradient(120% 90% at 50% 42%,rgba(var(--hot-rgb),.6),rgba(var(--hot-rgb),.18) 62%,transparent 90%)}
+.glint{position:absolute;inset:0;border-radius:14.8%/7.2%;overflow:hidden;pointer-events:none}
+.glint::before{content:"";position:absolute;top:-22%;left:-45%;width:62%;height:144%;transform:translateX(var(--gx,0px)) rotate(18deg);opacity:var(--go,0);background:linear-gradient(90deg,transparent,rgba(255,255,255,.36),transparent)}
+.cable{position:absolute;top:100%;left:50%;width:110px;height:96px;transform:translate(-50%,-10px);opacity:0;transition:opacity .35s;pointer-events:none;z-index:12;overflow:visible}
+.stage.charging .cable{opacity:1}
+.cable-wire{fill:none;stroke:rgba(var(--ink-rgb),.32);stroke-width:7;stroke-linecap:round}
+.cable-flow{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-dasharray:5 9;animation:cableFlow .5s linear infinite}
+@keyframes cableFlow{to{stroke-dashoffset:14}}
+.cable-plug{fill:#1a1d22;stroke:var(--ink);stroke-opacity:.5;stroke-width:1.5}
+.cable-pin{fill:rgba(var(--ink-rgb),.7)}
+.stage.charging .cable-plug{animation:plugGlow 1.2s ease-in-out infinite}
+@keyframes plugGlow{0%,100%{stroke-opacity:.45}50%{stroke-opacity:1}}
+.cable-tag{position:absolute;top:calc(100% + 44px);left:calc(50% + 26px);z-index:12;pointer-events:none;padding:4px 9px;border-radius:9px;font:800 10px var(--fb);white-space:nowrap;font-variant-numeric:tabular-nums}
+.float-num{position:absolute;z-index:30;transform:translate(-50%,-100%);pointer-events:none;white-space:nowrap}
+.float-num span{display:inline-block;font:800 19px var(--fd);color:var(--ink);text-shadow:0 2px 16px rgba(var(--ink-rgb),.4);animation:floatUp .95s cubic-bezier(.2,.65,.3,1) forwards}
+.float-num.big span{font-size:24px}
+.float-num i{font:800 10px var(--fd);font-style:normal;background:var(--ink);color:var(--bg);padding:2px 5px;border-radius:6px;vertical-align:3px;margin-left:3px}
+.float-num i.half{background:var(--hot);color:#fff}
+@keyframes floatUp{0%{opacity:1;transform:translate(0,0) rotate(0) scale(.9)}12%{transform:translate(0,-8px) rotate(var(--rot,0deg)) scale(1.06)}100%{opacity:0;transform:translate(var(--dx,0px),-112px) rotate(var(--rot,0deg)) scale(1)}}
+.ripple{position:absolute;z-index:25;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid rgba(var(--ink-rgb),.75);pointer-events:none;animation:rip .5s ease-out forwards}
+@keyframes rip{from{opacity:.9;transform:scale(.35)}to{opacity:0;transform:scale(2.4)}}
+.thr-badge{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:40;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px 18px;border-radius:20px;text-align:center}
+.thr-ring-wrap{position:relative;width:64px;height:64px}
+.thr-ring-wrap svg{width:64px;height:64px;transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:rgba(var(--ink-rgb),.15);stroke-width:4}
+.ring-fg{fill:none;stroke:var(--hot);stroke-width:4;stroke-linecap:round;stroke-dasharray:163.36}
+.thr-count{position:absolute;inset:0;display:grid;place-items:center;font:800 15px var(--fd);color:var(--hot)}
+.thr-title{font:800 11px var(--fd);letter-spacing:.14em;color:var(--hot);display:flex;align-items:center;gap:5px}
+.thr-title svg{width:13px;height:13px}
+.thr-sub{font:700 9px var(--fb);letter-spacing:.2em;color:rgba(var(--ink-rgb),.55)}
+.dead-badge{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:40;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 20px;border-radius:20px;text-align:center}
+.dead-badge svg{width:30px;height:30px;color:var(--hot)}
+.dead-title{font:800 13px var(--fd);letter-spacing:.16em;color:var(--hot)}
+.dead-sub{font:700 10px var(--fb);color:rgba(var(--ink-rgb),.6);max-width:190px}
+.hint{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);z-index:35;pointer-events:none;display:flex;align-items:center;gap:7px;padding:8px 14px;border-radius:99px;font:800 11px var(--fb);animation:hintFloat 1.6s ease-in-out infinite}
+.hint svg{width:15px;height:15px}
+@keyframes hintFloat{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-6px)}}
+.stage.shake{animation:shake .4s ease-in-out}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.status-card{flex:none;padding:13px 14px 14px;display:flex;flex-direction:column;gap:16px}
+.meter-head{display:flex;align-items:center;gap:6px;font:800 10.5px var(--fb);letter-spacing:.08em;text-transform:uppercase;color:rgba(var(--ink-rgb),.65);margin-bottom:6px}
+.meter-head svg{width:14px;height:14px;flex:none}
+.meter-val{margin-left:auto;font:800 12px var(--fb);color:var(--ink);font-variant-numeric:tabular-nums}
+.track{position:relative;height:9px;border-radius:99px;background:rgba(var(--ink-rgb),.10);overflow:hidden}
+.fill{position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:99px;background:var(--ink)}
+.bat-safe{position:absolute;left:80%;top:0;bottom:0;border-left:1px dashed rgba(var(--ink-rgb),.45)}
+.bat-low .bat-fill{background:var(--hot);animation:pulse .8s infinite}
+.charging-fill{background:repeating-linear-gradient(45deg,var(--ink) 0 8px,rgba(var(--ink-rgb),.5) 8px 16px);animation:chargeFlow .5s linear infinite}
+@keyframes chargeFlow{to{background-position:22.6px 0}}
+.charge-row{display:flex;align-items:center;gap:10px;margin-top:9px}
+.charge-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:11px;border:1px solid rgba(var(--ink-rgb),.3);background:rgba(var(--ink-rgb),.05);color:var(--ink);font:800 11px var(--fb);white-space:nowrap;transition:background-color .2s,color .2s,border-color .2s,transform .1s}
+.charge-btn svg{width:14px;height:14px;flex:none}
+.charge-btn:active{transform:scale(.95)}
+.charge-btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.charge-btn.urge{border-color:var(--hot);color:var(--hot);animation:pulse 1s infinite}
+.charge-info{margin-left:auto;font:700 10px var(--fb);color:rgba(var(--ink-rgb),.55);text-align:right;font-variant-numeric:tabular-nums}
+.zone{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(var(--ink-rgb),.18) 0 3px,transparent 3px 6px);border-left:1px solid rgba(var(--ink-rgb),.4);border-right:1px solid rgba(var(--ink-rgb),.4)}
+.zone-tag{position:absolute;top:-16px;transform:translateX(-50%);font:700 8px var(--fd);letter-spacing:.08em;padding:1px 6px;border-radius:5px;border:1px solid rgba(var(--ink-rgb),.3);color:rgba(var(--ink-rgb),.6);transition:.25s}
+.zone-tag.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.meter-heat .track{overflow:visible}
+.meter-heat .track-inner{position:absolute;inset:0;border-radius:99px;overflow:hidden;background:rgba(var(--ink-rgb),.10)}
+.stage-hot .heat-fill{background:linear-gradient(90deg,var(--ink),var(--hot))}
+.stage-thr .heat-fill{background:var(--hot);animation:pulse .8s infinite}
+.meter.shake{animation:shake .4s ease-in-out}
+.panel-head{margin-bottom:12px}
+.panel-title{font:800 22px var(--fd);letter-spacing:.01em}
+.panel-sub{font:600 12px var(--fb);color:rgba(var(--ink-rgb),.55);margin-top:3px}
+.list{display:flex;flex-direction:column;gap:10px}
+.grp{font:700 9.5px var(--fd);letter-spacing:.26em;text-transform:uppercase;color:rgba(var(--ink-rgb),.45);margin:12px 2px 0}
+.grp:first-child{margin-top:0}
+.hw-card,.shop-card{padding:14px}
+.hw-card.bought,.shop-card.bought{animation:bought .65s ease-out}
+@keyframes bought{0%{box-shadow:inset 0 0 0 2px var(--ink),0 0 30px rgba(var(--ink-rgb),.35)}100%{box-shadow:inset 0 0 0 0 transparent}}
+.hw-card.shake,.shop-card.shake{animation:shake .4s ease-in-out}
+.hw-head{display:flex;gap:11px;align-items:flex-start}
+.hw-ico{width:40px;height:40px;flex:none;border-radius:12px;border:1px solid rgba(var(--ink-rgb),.22);background:rgba(var(--ink-rgb),.06);display:grid;place-items:center}
+.hw-ico svg{width:20px;height:20px}
+.hw-tt{min-width:0;flex:1}
+.hw-name{font:700 13.5px var(--fd);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.lv{font:800 8.5px var(--fd);letter-spacing:.1em;background:var(--ink);color:var(--bg);padding:2.5px 7px;border-radius:6px}
+.hw-desc{font:600 11px var(--fb);color:rgba(var(--ink-rgb),.55);margin-top:3px}
+.hw-eff{font:700 11.5px var(--fb);margin-top:10px;padding:7px 10px;border-radius:10px;background:rgba(var(--ink-rgb),.05);border:1px dashed rgba(var(--ink-rgb),.18);font-variant-numeric:tabular-nums}
+.hw-eff b{font-weight:800}
+.hw-eff .arr{opacity:.45;margin:0 4px}
+.hw-foot{display:flex;align-items:center;gap:12px;margin-top:11px}
+.hw-prog{flex:1;height:4px;border-radius:99px;background:rgba(var(--ink-rgb),.10);overflow:hidden}
+.hw-prog-fill{height:100%;background:var(--ink);border-radius:99px;transition:width .3s}
+.buy-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:12px;border:1px solid rgba(var(--ink-rgb),.28);background:transparent;color:rgba(var(--ink-rgb),.55);font:800 12px var(--fb);min-width:106px;white-space:nowrap;transition:background-color .2s,color .2s,border-color .2s,transform .1s,box-shadow .2s;font-variant-numeric:tabular-nums}
+.buy-btn svg{width:13px;height:13px;flex:none}
+.buy-btn:active{transform:scale(.95)}
+.buy-btn.can{background:var(--ink);color:var(--bg);border-color:var(--ink);box-shadow:0 6px 18px rgba(var(--ink-rgb),.22)}
+.buy-btn.maxed{border-style:dashed;color:rgba(var(--ink-rgb),.5)}
+.buy-btn.current{background:var(--ink);color:var(--bg);border-color:var(--ink);opacity:.92}
+.buy-btn.wide{width:100%}
+.sc-top{display:flex;gap:13px}
+.sc-thumb{width:54px;flex:none;aspect-ratio:360/740;border-radius:9px;overflow:hidden;filter:drop-shadow(0 6px 10px var(--shadow))}
+.sc-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.sc-info{min-width:0;flex:1}
+.sc-name{font:700 13.5px var(--fd)}
+.sc-desc{font:600 11px var(--fb);color:rgba(var(--ink-rgb),.55);margin-top:3px}
+.sc-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sc-action{margin-top:12px}
+.sc-prog{height:4px;border-radius:99px;background:rgba(var(--ink-rgb),.10);overflow:hidden;margin-bottom:6px}
+.sc-prog-fill{height:100%;width:0;background:var(--ink);border-radius:99px;transition:width .3s}
+.sc-lack{font:700 10px var(--fb);color:rgba(var(--ink-rgb),.45);text-align:right;margin-bottom:8px;font-variant-numeric:tabular-nums}
+.sc-lack.ok{color:var(--ink)}
+.shop-card.cur{border-color:rgba(var(--ink-rgb),.55)}
+.stats-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.stat-box{padding:12px 14px}
+.stat-label{font:700 8.5px var(--fd);letter-spacing:.2em;color:rgba(var(--ink-rgb),.5);text-transform:uppercase}
+.stat-val{font:800 16px var(--fd);margin-top:4px;font-variant-numeric:tabular-nums}
+.reset-link{display:flex;align-items:center;justify-content:center;gap:6px;margin:16px auto 4px;font:700 11px var(--fb);color:rgba(var(--ink-rgb),.45);padding:8px 14px;border-radius:10px}
+.reset-link:active{color:var(--hot)}
+.reset-link svg{width:13px;height:13px}
+.tabbar{position:absolute;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px;border-radius:20px}
+.tab-btn{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px 7px;border-radius:14px;font:800 10.5px var(--fb);color:rgba(var(--ink-rgb),.55);transition:background-color .22s,color .22s}
+.tab-btn svg{width:20px;height:20px}
+.tab-btn.active{background:var(--ink);color:var(--bg);animation:navPop .25s cubic-bezier(.3,1.4,.5,1)}
+@keyframes navPop{from{transform:scale(.92)}to{transform:scale(1)}}
+.nav-dot{position:absolute;top:6px;right:calc(50% - 17px);width:6px;height:6px;border-radius:50%;background:var(--hot);box-shadow:0 0 8px var(--hot);animation:pulse 1.4s infinite}
+.toasts{position:absolute;left:0;right:0;bottom:calc(94px + env(safe-area-inset-bottom));z-index:70;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.toast{display:flex;align-items:center;gap:8px;padding:10px 15px;border-radius:14px;max-width:min(92%,360px);font:800 12px var(--fb);opacity:0;transform:translateY(10px);transition:opacity .25s,transform .25s}
+.toast.show{opacity:1;transform:none}
+.toast svg{width:15px;height:15px;flex:none}
+.toast.err svg{color:var(--hot)}
+.modal-scrim{position:fixed;inset:0;z-index:90;background:var(--scrim);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;padding:24px;opacity:0;transition:opacity .2s}
+.modal-scrim.show{opacity:1}
+.modal{width:100%;max-width:340px;padding:20px;border-radius:20px}
+.modal-title{font:800 16px var(--fd)}
+.modal-text{font:600 12.5px var(--fb);color:rgba(var(--ink-rgb),.6);margin-top:8px}
+.modal-row{display:flex;gap:8px;margin-top:18px}
+.modal-row button{flex:1;padding:11px;border-radius:12px;font:800 12.5px var(--fb);border:1px solid rgba(var(--ink-rgb),.3);transition:transform .1s}
+.modal-row button:active{transform:scale(.96)}
+.modal-ok.danger{background:var(--hot);border-color:var(--hot);color:#fff}
+#splash{position:fixed;inset:0;z-index:200;background:var(--bg);display:grid;place-items:center;overflow:hidden;transition:opacity .55s ease,visibility .55s}
+#splash.done{opacity:0;visibility:hidden;pointer-events:none}
+.sp-blob{position:absolute;width:70vmax;height:70vmax;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(var(--ink-rgb),.10),transparent 62%)}
+.sp-b1{top:-28vmax;left:-24vmax;animation:drift1 26s ease-in-out infinite alternate}
+.sp-b2{bottom:-30vmax;right:-26vmax;animation:drift2 32s ease-in-out infinite alternate}
+.sp-card{position:relative;padding:34px 42px 30px;border-radius:28px;text-align:center;max-width:88vw;overflow:hidden}
+.sp-mark{width:52px;height:52px;margin:0 auto 14px;border-radius:16px;background:var(--ink);color:var(--bg);display:grid;place-items:center;opacity:0;animation:spPop .6s cubic-bezier(.2,1.3,.4,1) .05s forwards}
+.sp-mark svg{width:30px;height:30px}
+@keyframes spPop{from{opacity:0;transform:scale(.5) rotate(-8deg)}to{opacity:1;transform:none}}
+.sp-word{position:relative;display:inline-block;font:800 clamp(38px,11vw,64px)/1.1 var(--fd);letter-spacing:.01em}
+[data-theme="dark"] .sp-word{text-shadow:0 0 34px rgba(255,255,255,.25)}
+.sp-word span{display:inline-block;opacity:0;animation:spLetter .6s cubic-bezier(.2,.9,.3,1.2) calc(.15s + var(--i)*.07s) forwards}
+.sp-word .sp-z{animation:spLetter .6s cubic-bezier(.2,.9,.3,1.2) calc(.15s + var(--i)*.07s) forwards,spZ 2.6s ease-in-out 1.8s infinite}
+@keyframes spLetter{from{opacity:0;transform:translateY(26px) scale(.9);filter:blur(6px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes spZ{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.sp-shine{position:absolute;top:-12%;bottom:-12%;left:-70%;width:46%;pointer-events:none;transform:skewX(-18deg);background:linear-gradient(100deg,transparent,rgba(var(--ink-rgb),.42),transparent);animation:spShine 1s .75s ease forwards}
+@keyframes spShine{to{left:135%}}
+.sp-by{margin-top:12px;font:700 11px var(--fb);letter-spacing:.34em;text-transform:uppercase;color:rgba(var(--ink-rgb),.55);opacity:0;animation:spFade .6s .95s forwards}
+.sp-by b{color:var(--ink);font-weight:800}
+@keyframes spFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.sp-track{width:120px;height:3px;margin:18px auto 0;border-radius:99px;background:rgba(var(--ink-rgb),.12);overflow:hidden}
+.sp-track i{display:block;height:100%;width:0;background:var(--ink);animation:spLoad 1.7s .2s cubic-bezier(.3,.6,.3,1) forwards}
+@keyframes spLoad{to{width:100%}}
+@media (max-width:350px){.bal-value{font-size:32px}.logo-sub{display:none}.chip{font-size:10px;padding:4px 8px}}
+@media (min-width:521px){.app{border-left:1px solid rgba(var(--ink-rgb),.08);border-right:1px solid rgba(var(--ink-rgb),.08)}}
+@media (prefers-reduced-motion:reduce){.b1,.b2,.phone-bob,.ring-a,.ring-b,.hint,.sp-b1,.sp-b2{animation:none!important}.sp-word span,.sp-word .sp-z,.sp-mark,.sp-by{animation:none;opacity:1}.sp-shine{display:none}.sp-track i{animation:none;width:100%}}
+</style>
+</head>
+<body>
+<div id="splash" aria-hidden="true">
+<div class="sp-blob sp-b1"></div><div class="sp-blob sp-b2"></div>
+<div class="sp-card glass">
+<div class="sp-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4" width="10" height="17" rx="2.4"/><path d="M7.5 9h4l-4 4h4"/><path d="M16.5 3.5h3.4l-3.4 3.4h3.4" opacity=".8"/><path d="M18.6 10h2.6l-2.6 2.6h2.6" opacity=".5"/></svg></div>
+<div class="sp-word" aria-label="Phonezzz"><span style="--i:0">P</span><span style="--i:1">h</span><span style="--i:2">o</span><span style="--i:3">n</span><span style="--i:4">e</span><span class="sp-z" style="--i:5">z</span><span class="sp-z" style="--i:6">z</span><span class="sp-z" style="--i:7">z</span><i class="sp-shine"></i></div>
+<div class="sp-by">by <b>grgle</b></div>
+<div class="sp-track"><i></i></div>
+</div>
+</div>
+<div class="bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="grid-layer"></div><div class="grain"></div></div>
+<div class="app" id="app">
+<header class="topbar glass">
+<div class="logo">
+<div class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4" width="10" height="17" rx="2.4"/><path d="M7.5 9h4l-4 4h4"/><path d="M16.5 3.5h3.4l-3.4 3.4h3.4" opacity=".8"/><path d="M18.6 10h2.6l-2.6 2.6h2.6" opacity=".5"/></svg></div>
+<div class="logo-txt"><span class="logo-name">Phonezzz</span><span class="logo-sub">by grgle · смарт-кликер</span></div>
+</div>
+<button class="icon-btn" id="btn-theme" title="Сменить тему" aria-label="Сменить тему"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><path d="M12 3.8a8.2 8.2 0 0 1 0 16.4z" fill="currentColor" stroke="none"/></svg></button>
+<button class="icon-btn on" id="btn-glass" title="Жидкое стекло" aria-label="Жидкое стекло" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2s6 6.6 6 10.8a6 6 0 0 1-12 0C6 9.8 12 3.2 12 3.2z"/><path d="M9.5 13.5a2.6 2.6 0 0 0 2 2.6" opacity=".7"/></svg></button>
+<button class="icon-btn on" id="btn-sound" title="Звук" aria-label="Звук" aria-pressed="true"><span id="snd-ico" style="display:grid;place-items:center"></span></button>
+</header>
+<main>
+<section class="panel active" id="panel-tap">
+<div class="bal-block">
+<div class="bal-label">БАЛАНС</div>
+<div class="bal-value" id="bal-value"><span id="bal-num">0</span><span class="cur">₽</span></div>
+<div class="chips"><span class="chip" id="chip-click"></span><span class="chip" id="chip-auto"></span><span class="chip" id="chip-x2"></span><span class="chip chip-bat" id="chip-bat" hidden></span></div>
+</div>
+<div class="stage" id="stage">
+<div class="stage-cap"><span id="stage-model">REDMI 9A · ЗАДНЯЯ КРЫШКА</span><span id="stage-status">НОРМА</span></div>
+<div class="spotlight"></div><div class="stage-ring ring-a"></div><div class="stage-ring ring-b"></div>
+<div class="phone-shadow" id="phone-shadow"></div>
+<div class="phone-persp" id="phone-persp">
+<div class="phone-bob" id="phone-bob" tabindex="0" role="button" aria-label="Тапнуть по корпусу смартфона">
+<div class="phone-tilt" id="phone-tilt">
+<img id="phone-back-img" alt="Задняя крышка Redmi 9A" draggable="false" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='740'%3E%3Crect x='3' y='3' width='354' height='734' rx='53' fill='%23191c21'/%3E%3Crect x='30' y='3' width='78' height='734' fill='%23ffffff' fill-opacity='.07'/%3E%3Crect x='42' y='40' width='54' height='118' rx='27' fill='%230b0d10'/%3E%3Ccircle cx='69' cy='78' r='17' fill='%233c434d'/%3E%3C/svg%3E">
+<div class="heat-veil" id="heat-veil"></div>
+<div class="glint" id="phone-glint"></div>
+<svg class="cable" id="cable" viewBox="0 0 120 96" aria-hidden="true"><path class="cable-wire" d="M60 16 C60 52 26 58 24 96"/><path class="cable-flow" d="M60 16 C60 52 26 58 24 96"/><rect class="cable-plug" x="52" y="2" width="16" height="16" rx="4"/><rect class="cable-pin" x="56" y="0" width="8" height="4" rx="2"/></svg>
+<div class="cable-tag glass" id="cable-tag" hidden>5W · 1.0A</div>
+</div>
+</div>
+</div>
+<div class="dead-badge glass" id="dead-badge" hidden>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="8" width="17" height="8.5" rx="2"/><path d="M22 11v2.5"/><path d="M7 10.5l4 4M11 10.5l-4 4"/></svg>
+<div class="dead-title">РАЗРЯЖЕН</div><div class="dead-sub">Подключи зарядку, чтобы продолжить</div>
+</div>
+<div class="thr-badge glass" id="thr-badge" hidden>
+<div class="thr-ring-wrap"><svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="26"/><circle class="ring-fg" id="thr-ring" cx="32" cy="32" r="26"/></svg><div class="thr-count" id="thr-count">5.0</div></div>
+<div class="thr-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.5 3-4 5.2-4 9.2a4.9 4.9 0 0 0 9.8 0C17.8 8.6 13.6 6.4 12 3z"/><path d="M12 12c-1 1.2-1.8 2-1.8 3.2a1.8 1.8 0 0 0 3.6 0C13.8 14 13 13.2 12 12z"/></svg>ПЕРЕГРЕВ</div>
+<div class="thr-sub">ТРОТТЛИНГ · ОСТЫВАНИЕ</div>
+</div>
+<div class="hint glass" id="tap-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9l5 12 1.8-5.2L21 14 9 9z"/><path d="M7.2 2.2L8 5.1"/><path d="M5.1 8L2.2 7.2"/><path d="M14 4.1L12 6"/><path d="M6 12l-1.9 2"/></svg>Тапай по задней крышке</div>
+</div>
+<div class="status-card glass" id="status-card">
+<div class="meter" id="meter-bat">
+<div class="meter-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="8" width="17" height="8.5" rx="2"/><path d="M22 11v2.5"/><path d="M6 11v2.5M9.5 11v2.5M13 11v2.5"/></svg>Батарея<span class="meter-val" id="bat-val">100%</span></div>
+<div class="track"><div class="fill bat-fill" id="bat-fill"></div><div class="bat-safe"></div></div>
+<div class="charge-row">
+<button class="charge-btn" id="btn-charge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6"/><path d="M7 8h10v4a5 5 0 0 1-10 0V8z"/><path d="M12 17v5"/></svg><span id="charge-btn-txt">Подключить зарядку</span></button>
+<span class="charge-info" id="charge-info">Блок: Кубик 5W</span>
+</div>
+</div>
+<div class="meter meter-heat" id="meter-heat">
+<div class="meter-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.5a2 2 0 0 0-4 0v8.6a4.2 4.2 0 1 0 4 0V4.5z"/><circle cx="12" cy="17" r="1.6" fill="currentColor" stroke="none"/></svg>Нагрев крышки<span class="meter-val" id="ht-val">25°C</span></div>
+<div class="track"><div class="track-inner"><div class="fill heat-fill" id="ht-fill" style="width:0%"></div><div class="zone" id="heat-zone"></div></div><div class="zone-tag" id="zone-tag">×2</div></div>
+</div>
+</div>
+</section>
+<section class="panel" id="panel-hw">
+<div class="panel-head"><div class="panel-title">Железо</div><div class="panel-sub" id="hw-sub">Прокачка · Redmi 9A</div></div>
+<div class="list" id="hw-list"></div>
+<div class="stats-row"><div class="stat-box glass"><div class="stat-label">Тапов всего</div><div class="stat-val" id="st-taps">0</div></div><div class="stat-box glass"><div class="stat-label">Заработано</div><div class="stat-val" id="st-earned">0 ₽</div></div></div>
+<button class="reset-link" id="btn-reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/></svg>Сбросить прогресс</button>
+</section>
+<section class="panel" id="panel-shop">
+<div class="panel-head"><div class="panel-title">Смартфоны</div><div class="panel-sub">41 модель · от бюджетника до ультра-флагмана</div></div>
+<div class="list" id="shop-list"></div>
+</section>
+</main>
+<nav class="tabbar glass" role="tablist">
+<button class="tab-btn active" data-tab="tap" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9l5 12 1.8-5.2L21 14 9 9z"/><path d="M7.2 2.2L8 5.1"/><path d="M5.1 8L2.2 7.2"/><path d="M14 4.1L12 6"/><path d="M6 12l-1.9 2"/></svg>Тап</button>
+<button class="tab-btn" data-tab="hw" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>Железо<span class="nav-dot" id="dot-hw" hidden></span></button>
+<button class="tab-btn" data-tab="shop" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M11 18.5h2"/></svg>Смартфоны<span class="nav-dot" id="dot-shop" hidden></span></button>
+</nav>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div id="modal-root"></div>
+</div>
+<script>
+const PHONE_IMAGES={redmi9a:"",redmi9c:"",tecnospark20pro:"",infinixnote40pro:"",redminote10:"",redminote13proplus:"",cmfphone1:"",pocox3pro:"",pocox6pro:"",honorx9b:"",pocof6pro:"",nothing2a:"",motoedge50neo:"",galaxya55:"",oneplusnord4:"",xiaomi12:"",pixel8a:"",realme12proplus:"",meizu21pro:"",galaxys23:"",iqoo13:"",realmegt7pro:"",oneplus13:"",nothing3:"",motorazr50ultra:"",honormagic7pro:"",xperia1vi:"",iphone15promax:"",nubiaz70ultra:"",rogphone9pro:"",redmagic10pro:"",pura70ultra:"",xiaomi15ultra:"",pixel9proxl:"",galaxys25ultra:"",iphone16promax:"",vivox200ultra:"",findx9ultra:"",honorrobotphone:"",metavertu2:"",phonezzzzero:""};
+const SAVE_KEY='phonezzz_save_v2',OLD_SAVE_KEY='phonetap_save_v1';
+const OPT_LO=35,OPT_HI=80,THROTTLE_MS=5000,MAX_LV=25,OFFLINE_CAP=7200,RING_C=163.36;
+const BAT_ECO=15,BAT_SAFE=80,BAT_IDLE_DRAIN=.03,BAT_BOOT=3;
+const PHONES=[
+{id:'redmi9a',name:'Redmi 9A',base:2,price:0,pas:0,tier:'Старт',desc:'Легенда бюджеток. Греется как утюг, но тапает честно.',art:{p:'plastic',x:'diag',k:'stripeL'}},
+{id:'redmi9c',name:'Redmi 9C',base:3,price:2990,pas:1,tier:'Народные хиты',desc:'Народный за три косаря. Четыре ядра и немного достоинства.',art:{p:'plastic',x:'diag',k:'squareTL'}},
+{id:'tecnospark20pro',name:'Tecno Spark 20 Pro',base:4,price:4990,pas:1,tier:'Народные хиты',desc:'Spark зажигает: 120 Гц там, где их не ждали.',art:{p:'gloss',x:'diag',k:'tecnoRect'}},
+{id:'infinixnote40pro',name:'Infinix Note 40 Pro',base:5,price:6990,pas:1,tier:'Народные хиты',desc:'Заряжается быстрее, чем ты успеваешь тапать.',art:{p:'gloss',x:'diag',k:'infinixRect'}},
+{id:'redminote10',name:'Redmi Note 10',base:6,price:8990,pas:2,tier:'Народные хиты',desc:'AMOLED! Пацаны во дворе оценят.',art:{p:'gloss',x:'diag',k:'rectTL'}},
+{id:'redminote13proplus',name:'Redmi Note 13 Pro+',base:7,price:11990,pas:2,tier:'Народные хиты',desc:'200 Мп и изогнутый экран — понты недорого.',art:{p:'gloss',x:'diag',k:'note13'}},
+{id:'cmfphone1',name:'CMF Phone 1',base:9,price:14990,pas:2,tier:'Народные хиты',desc:'Крышка на винтах. Отвертка в комплекте, характер тоже.',art:{p:'plastic',x:'dots',k:'cmf'}},
+{id:'pocox3pro',name:'POCO X3 Pro',base:10,price:16990,pas:3,tier:'Народные хиты',desc:'Культовый Snapdragon 860. До сих пор бодр.',art:{p:'gloss',x:'diag',k:'pocoBand'}},
+{id:'pocox6pro',name:'POCO X6 Pro',base:11,price:18990,pas:3,tier:'Народные хиты',desc:'Dimensity 8300 — бюджетник, который унижает флагманы.',art:{p:'matte',x:'diag',k:'pocoSquare'}},
+{id:'honorx9b',name:'Honor X9b',base:12,price:21990,pas:4,tier:'Народные хиты',desc:'Экран-неубивайка. Роняй смело, тапай дальше.',art:{p:'gloss',x:'dots',k:'starPuck'}},
+{id:'pocof6pro',name:'POCO F6 Pro',base:14,price:24990,pas:4,tier:'Народные хиты',desc:'Флагманский чип по цене пылесоса. Классика POCO.',art:{p:'matte',x:'diag',k:'pocoVert'}},
+{id:'nothing2a',name:'Nothing Phone (2a)',base:15,price:27990,pas:5,tier:'Средний класс',desc:'Глифы мигают в такт твоим тапам. Почти.',art:{p:'matte',x:'none',k:'glyph2a'}},
+{id:'motoedge50neo',name:'Motorola Edge 50 Neo',base:17,price:29990,pas:5,tier:'Средний класс',desc:'Компактный, в эко-коже и с Pantone-оттенком.',art:{p:'matte',x:'dots',k:'motoSquare'}},
+{id:'galaxya55',name:'Samsung Galaxy A55',base:18,price:32990,pas:6,tier:'Средний класс',desc:'Народный Samsung: металл, стекло и One UI.',art:{p:'gloss',x:'none',k:'samsungDots'}},
+{id:'oneplusnord4',name:'OnePlus Nord 4',base:20,price:35990,pas:6,tier:'Средний класс',desc:'Цельнометаллический. Как термос, но умный.',art:{p:'silver',x:'none',k:'nord'}},
+{id:'xiaomi12',name:'Xiaomi 12',base:22,price:38990,pas:7,tier:'Средний класс',desc:'Компактный флагман с характером.',art:{p:'matte',x:'dots',k:'xiaomi12'}},
+{id:'pixel8a',name:'Google Pixel 8a',base:24,price:41990,pas:7,tier:'Средний класс',desc:'Умнее тебя снимает, но тапаешь всё равно ты.',art:{p:'matte',x:'none',k:'pixelBar'}},
+{id:'realme12proplus',name:'Realme 12 Pro+',base:26,price:44990,pas:8,tier:'Средний класс',desc:'Перископ как у флагманов, цена как у наушников.',art:{p:'leather',x:'dots',k:'watchPuck'}},
+{id:'meizu21pro',name:'Meizu 21 Pro',base:29,price:49990,pas:9,tier:'Субфлагманы',desc:'Для тех, кто помнит. Почти без рамок.',art:{p:'matte',x:'none',k:'meizu'}},
+{id:'galaxys23',name:'Galaxy S23',base:32,price:54990,pas:10,tier:'Субфлагманы',desc:'Стекло, металл и лёгкое превосходство.',art:{p:'matte',x:'none',k:'samsungDots'}},
+{id:'iqoo13',name:'iQOO 13',base:35,price:57990,pas:11,tier:'Субфлагманы',desc:'Светящееся кольцо и Snapdragon 8 Elite. Киберспорт в кармане.',art:{p:'gloss',x:'diag',k:'iqoo'}},
+{id:'realmegt7pro',name:'Realme GT 7 Pro',base:38,price:62990,pas:12,tier:'Субфлагманы',desc:'6500 нит яркости. Тапай в солнцестояние.',art:{p:'gloss',x:'diag',k:'gtSquare'}},
+{id:'oneplus13',name:'OnePlus 13',base:42,price:67990,pas:13,tier:'Субфлагманы',desc:'Hasselblad, кремний-углеродная батарея, скорость.',art:{p:'matte',x:'none',k:'opCircle'}},
+{id:'nothing3',name:'Nothing Phone (3)',base:45,price:72990,pas:14,tier:'Субфлагманы',desc:'Glyph-матрица. Теперь спина умеет показывать тапы.',art:{p:'matte',x:'none',k:'glyph3'}},
+{id:'motorazr50ultra',name:'Motorola Razr 50 Ultra',base:49,price:77990,pas:15,tier:'Субфлагманы',desc:'Раскладушка! Внешний экран больше, чем у некоторых телефонов.',art:{p:'titan',x:'none',k:'flip'}},
+{id:'honormagic7pro',name:'Honor Magic 7 Pro',base:53,price:82990,pas:16,tier:'Субфлагманы',desc:'AI-камера, которая следит за твоим пальцем.',art:{p:'gloss',x:'dots',k:'magicPuck'}},
+{id:'xperia1vi',name:'Sony Xperia 1 VI',base:57,price:87990,pas:17,tier:'Субфлагманы',desc:'Для тех, кто снимает вручную. И слушает через провод.',art:{p:'dark',x:'none',k:'sony'}},
+{id:'iphone15promax',name:'iPhone 15 Pro Max',base:61,price:92990,pas:18,tier:'Флагманы',desc:'Титан. Теперь тапают по нему, а не он по кошельку.',art:{p:'titan',x:'none',k:'iphone'}},
+{id:'nubiaz70ultra',name:'Nubia Z70 Ultra',base:66,price:99990,pas:20,tier:'Флагманы',desc:'Камера под экраном. Спереди — чистый лист.',art:{p:'dark',x:'none',k:'nubia'}},
+{id:'rogphone9pro',name:'ASUS ROG Phone 9 Pro',base:72,price:107990,pas:22,tier:'Флагманы',desc:'Игровой монстр с триггерами. Тапай двумя пальцами.',art:{p:'dark',x:'diag',k:'rog'}},
+{id:'redmagic10pro',name:'RedMagic 10 Pro',base:78,price:112990,pas:24,tier:'Флагманы',desc:'Вентилятор внутри! Охлаждение — не миф.',art:{p:'dark',x:'diag',k:'redmagic'}},
+{id:'pura70ultra',name:'Huawei Pura 70 Ultra',base:85,price:122990,pas:26,tier:'Флагманы',desc:'Выдвижная камера. XMAGE рисует светом.',art:{p:'gloss',x:'leather',k:'pura'}},
+{id:'xiaomi15ultra',name:'Xiaomi 15 Ultra',base:92,price:127990,pas:28,tier:'Флагманы',desc:'Leica-шайба размером с монету. Фотоаппарат, который звонит.',art:{p:'titan',x:'leather',k:'leicaPuck'}},
+{id:'pixel9proxl',name:'Google Pixel 9 Pro XL',base:99,price:132990,pas:30,tier:'Флагманы',desc:'Gemini уже знает, сколько ты натапал.',art:{p:'matte',x:'none',k:'pixelBarPro'}},
+{id:'galaxys25ultra',name:'Samsung Galaxy S25 Ultra',base:107,price:142990,pas:33,tier:'Флагманы',desc:'S Pen, титан и 200 Мп. Ультра во всём.',art:{p:'titan',x:'none',k:'samsungUltra'}},
+{id:'iphone16promax',name:'iPhone 16 Pro Max',base:115,price:152990,pas:36,tier:'Флагманы',desc:'Кнопка камеры и A18 Pro. Тап-аппарат мечты.',art:{p:'titan',x:'none',k:'iphone16'}},
+{id:'vivox200ultra',name:'vivo X200 Ultra',base:125,price:167990,pas:40,tier:'Ультра-камерофоны',desc:'ZEISS-шайба и 200 Мп перископ. Снимает луну и твои рекорды.',art:{p:'titan',x:'leather',k:'vivoPuck'}},
+{id:'findx9ultra',name:'OPPO Find X9 Ultra',base:136,price:182990,pas:44,tier:'Ультра-камерофоны',desc:'Hasselblad-квадрат. Цвет так и просится в рамку.',art:{p:'titan',x:'leather',k:'oppoPuck'}},
+{id:'honorrobotphone',name:'Honor Robot Phone',base:150,price:209990,pas:50,tier:'Концепты и эксклюзив',desc:'Камера-робот на гимбале. Она смотрит на тебя в ответ.',art:{p:'silver',x:'dots',k:'robot'}},
+{id:'metavertu2',name:'Vertu Metavertu 2',base:165,price:229990,pas:55,tier:'Концепты и эксклюзив',desc:'Кожа, сапфир и консьерж. Лимитка для тех, кто дотапал.',art:{p:'leather',x:'leather',k:'vertu'}},
+{id:'phonezzzzero',name:'Phonezzz Zero Concept',base:180,price:249990,pas:60,tier:'Концепты и эксклюзив',desc:'Эксклюзив Phonezzz: прозрачная спина и светящиеся Zzz. 001/999.',art:{p:'dark',x:'none',k:'zero'}}
+];
+const UPG=[
+
+{id:'cpu',name:'Процессор',icon:'cpu',base:30,mult:1.38,max:25,desc:'Разгон ядер: больше рублей за тап, но и разряд быстрее.'},
+{id:'bat',name:'Аккумулятор',icon:'battery',base:60,mult:1.35,max:25,desc:'Больше ёмкость — меньше процентов разряда за тап.'},
+{id:'cool',name:'Охлаждение',icon:'snow',base:80,mult:1.36,max:25,desc:'Крышка греется медленнее и остывает быстрее.'},
+{id:'auto',name:'Автомайнинг',icon:'bot',base:80,mult:1.34,max:25,desc:'Пассивный доход ₽/сек, пока смартфон включён.'},
+{id:'psu',name:'Блок питания',icon:'plug',base:0,mult:1,max:5,desc:'От старого кубика 5W до гиперзаряда 240W.'}
+];
+PHONES.forEach((p,i)=>{ if(i>0) p.price = Math.round(2500 * Math.pow(1.65, i) / 100) * 100; });
+UPG.forEach(u=>{ u.mult = 1.75; u.base = Math.round(u.base * 2.5); });
+const PSU_TIERS=[
+{w:5,v:5,name:'Кубик 5W',price:0,rate:1.2},
+{w:18,v:9,name:'Quick Charge 18W',price:400,rate:2.6},
+{w:33,v:11,name:'Turbo 33W',price:2500,rate:4.2},
+{w:67,v:20,name:'HyperCharge 67W',price:12000,rate:6.5},
+{w:120,v:20,name:'HyperCharge 120W',price:45000,rate:9.5},
+{w:240,v:48,name:'Гиперзаряд 240W',price:150000,rate:14}
+];
+const ICONS={
+cpu:'<rect x="5" y="5" width="14" height="14" rx="2.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+bolt:'<path d="M13 2L4.5 14H11l-1 8 8.5-12H12l1-8z"/>',
+flame:'<path d="M12 3c.5 3-4 5.2-4 9.2a4.9 4.9 0 0 0 9.8 0C17.8 8.6 13.6 6.4 12 3z"/><path d="M12 12c-1 1.2-1.8 2-1.8 3.2a1.8 1.8 0 0 0 3.6 0C13.8 14 13 13.2 12 12z"/>',
+snow:'<path d="M12 3v18M5 6.5l14 11M19 6.5l-14 11"/><circle cx="12" cy="12" r="2.2"/>',
+battery:'<rect x="2.5" y="8" width="17" height="8.5" rx="2"/><path d="M22 11v2.5"/><path d="M6 11v2.5M9.5 11v2.5"/>',
+bot:'<rect x="5" y="9" width="14" height="10" rx="3"/><path d="M12 9V5.5"/><circle cx="12" cy="4.5" r="1.2"/><circle cx="9.5" cy="13.5" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="13.5" r="1" fill="currentColor" stroke="none"/><path d="M9.5 16.5h5"/>',
+check:'<path d="M5 13l4 4L19 7"/>',
+lock:'<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>',
+info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1" fill="currentColor" stroke="none"/>',
+alert:'<path d="M12 3.5L22 20H2L12 3.5z"/><path d="M12 10v4.5"/><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/>',
+sndOn:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M15.5 9a4.6 4.6 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/>',
+sndOff:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+plug:'<path d="M9 2v6M15 2v6"/><path d="M7 8h10v4a5 5 0 0 1-10 0V8z"/><path d="M12 17v5"/>',
+batLow:'<rect x="2.5" y="8" width="17" height="8.5" rx="2"/><path d="M22 11v2.5"/><path d="M6 11v2.5"/>',
+batEmpty:'<rect x="2.5" y="8" width="17" height="8.5" rx="2"/><path d="M22 11v2.5"/><path d="M7 10.5l4 4M11 10.5l-4 4"/>'
+};
+const icon=(n,s=18)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+const NF=new Intl.NumberFormat('ru-RU');
+const fmt=n=>NF.format(Math.floor(n));
+const rub=n=>fmt(n)+' ₽';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const $=id=>document.getElementById(id);
+const root=document.documentElement;
+const TG=(window.Telegram&&window.Telegram.WebApp)?window.Telegram.WebApp:null;
+function freshState(){return{v:2,bal:0,totalEarned:0,taps:0,bat:100,heat:0,throttleUntil:0,dead:false,charging:false,lv:{cpu:0,bat:0,cool:0,auto:0,psu:0},owned:['redmi9a'],phone:'redmi9a',set:{theme:'dark',glass:true,sound:true},last:Date.now()};}
+function loadState(){
+const f=freshState();
+const num=(v,d)=>(typeof v==='number'&&isFinite(v))?v:d;
+const ids=PHONES.map(p=>p.id);
+const absorb=(d,migrated)=>{
+f.bal=Math.max(0,num(d.bal,0));f.totalEarned=Math.max(0,num(d.totalEarned,0));f.taps=Math.max(0,Math.floor(num(d.taps,0)));
+f.heat=clamp(num(d.heat,0),0,100);f.last=num(d.last,Date.now());
+if(d.lv){for(const k of['cpu','bat','cool','auto'])f.lv[k]=clamp(Math.floor(num(d.lv[k],0)),0,MAX_LV);f.lv.psu=clamp(Math.floor(num(d.lv.psu,0)),0,5);}
+if(Array.isArray(d.owned)){f.owned=d.owned.filter(x=>ids.includes(x));if(!f.owned.includes('redmi9a'))f.owned.unshift('redmi9a');}
+f.phone=f.owned.includes(d.phone)?d.phone:'redmi9a';
+if(d.set){f.set.theme=d.set.theme==='light'?'light':'dark';f.set.glass=d.set.glass!==false;f.set.sound=d.set.sound!==false;}
+if(migrated){f.bat=clamp(num(d.energy,1000)/(1000+250*f.lv.bat)*100,0,100);}
+else{f.bat=clamp(num(d.bat,100),0,100);f.charging=d.charging===true;}
+f.dead=f.bat<=0&&!f.charging;
+return{state:f,fresh:false,migrated};
+};
+try{
+const raw=localStorage.getItem(SAVE_KEY);
+if(raw)return absorb(JSON.parse(raw),false);
+const old=localStorage.getItem(OLD_SAVE_KEY);
+if(old)return absorb(JSON.parse(old),true);
+}catch(e){}
+return{state:f,fresh:true,migrated:false};
+}
+const loaded=loadState();
+let S=loaded.state;
+const wasFresh=loaded.fresh;
+function save(){S.last=Date.now();try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
+let saveT=null;
+function markDirty(){clearTimeout(saveT);saveT=setTimeout(save,700);}
+const phone=()=>PHONES.find(p=>p.id===S.phone)||PHONES[0];
+const base=()=>phone().base;
+const cpuStep=()=>Math.max(1,Math.floor(base()/2));
+const clickIncome=()=>base()+S.lv.cpu*cpuStep();
+const autoRateAt=lv=>phone().pas+lv*Math.max(1,Math.round(base()*.2));
+const autoRate=()=>autoRateAt(S.lv.auto);
+const drainPerTapAt=lv=>(.3+.035*S.lv.cpu)/(1+.28*lv);
+const drainPerTap=()=>drainPerTapAt(S.lv.bat);
+const psuTier=()=>PSU_TIERS[S.lv.psu];
+const isEco=()=>!S.dead&&S.bat<BAT_ECO;
+const isThr=()=>Date.now()<S.throttleUntil;
+const isOpt=()=>!isThr()&&!S.dead&&S.heat>=OPT_LO&&S.heat<OPT_HI;
+const tapGain=()=>Math.max(1,Math.round(clickIncome()*(isOpt()?2:1)*(isEco()?.5:1)));
+const heatPerTap=()=>2.4*Math.pow(.93,S.lv.cool);
+const coolRate=()=>3.2+.7*S.lv.cool;
+const coolPct=lv=>Math.round((1-Math.pow(.93,lv))*100);
+const chargeHeatRate=()=>(.2+psuTier().w*.018)*Math.pow(.95,S.lv.cool)*(S.bat>=BAT_SAFE?.3:1);
+const chargeRateNow=()=>psuTier().rate*(S.bat>=BAT_SAFE?(.25+.75*(100-S.bat)/20):1);
+const upgPrice=(u,lv)=>u.id==='psu'?(lv>=u.max?Infinity:PSU_TIERS[lv+1].price):Math.ceil(u.base*Math.pow(u.mult,lv)/10)*10;
+function effLine(id,lv){
+const u=UPG.find(x=>x.id===id);
+const maxed=lv>=(u.max||MAX_LV);
+let cur='',nxt='';
+if(id==='cpu'){cur=`Бонус к тапу: <b>+${rub(cpuStep()*lv)}</b>`;nxt=`+${rub(cpuStep()*(lv+1))}`;}
+if(id==='bat'){cur=`Расход: <b>${drainPerTapAt(lv).toFixed(2)}%/тап</b>`;nxt=`${drainPerTapAt(lv+1).toFixed(2)}%/тап`;}
+if(id==='cool'){cur=`Нагрев: <b>−${coolPct(lv)}%</b>`;nxt=`−${coolPct(lv+1)}%`;}
+if(id==='auto'){cur=`Пассив: <b>${rub(autoRateAt(lv))}/сек</b>`;nxt=`${rub(autoRateAt(lv+1))}/сек`;}
+if(id==='psu'){cur=`Блок: <b>${PSU_TIERS[lv].name}</b>`;nxt=maxed?'':PSU_TIERS[lv+1].name;}
+return maxed?cur+' · максимум':cur+`<span class="arr">→</span>`+nxt;
+}
+const svgCache={};
+function buildPhoneSVG(id){
+const p=PHONES.find(x=>x.id===id)||PHONES[0],art=p.art;
+const PAL={
+  redmi9a:['#1e7866','#0d473d','#38b29b'], redmi9c:['#d9532f','#8c2811','#ff8566'],
+  tecnospark20pro:['#2563eb','#1e3a8a','#60a5fa'], infinixnote40pro:['#10b981','#065f46','#34d399'],
+  redminote10:['#e2e8f0','#94a3b8','#ffffff'], redminote13proplus:['#a855f7','#581c87','#d8b4fe'],
+  cmfphone1:['#ff5500','#c23800','#ff884d'], pocox3pro:['#1d4ed8','#1e3a8a','#eab308'],
+  pocox6pro:['#facc15','#ca8a04','#fef08a'], honorx9b:['#ea580c','#9a3412','#fdba74'],
+  pocof6pro:['#f8fafc','#cbd5e1','#ffffff'], nothing2a:['#f1f5f9','#cbd5e1','#ffffff'],
+  motoedge50neo:['#be123c','#881337','#fb7185'], galaxya55:['#38bdf8','#0284c7','#bae6fd'],
+  oneplusnord4:['#94a3b8','#475569','#e2e8f0'], xiaomi12:['#8b5cf6','#5b21b6','#c4b5fd'],
+  pixel8a:['#0ea5e9','#0369a1','#7dd3fc'], realme12proplus:['#15803d','#14532d','#eab308'],
+  meizu21pro:['#f8fafc','#e2e8f0','#ffffff'], galaxys23:['#d8b4fe','#7e22ce','#f3e8ff'],
+  iqoo13:['#f8fafc','#cbd5e1','#ef4444'], realmegt7pro:['#ea580c','#7c2d12','#fb923c'],
+  oneplus13:['#1e3a8a','#0f172a','#3b82f6'], nothing3:['#18181b','#09090b','#ffffff'],
+  motorazr50ultra:['#e11d48','#881337','#fda4af'], honormagic7pro:['#64748b','#334155','#cbd5e1'],
+  xperia1vi:['#14532d','#052e16','#22c55e'], iphone15promax:['#334155','#1e293b','#94a3b8'],
+  nubiaz70ultra:['#1e293b','#0f172a','#ef4444'], rogphone9pro:['#18181b','#09090b','#f43f5e'],
+  redmagic10pro:['#27272a','#09090b','#06b6d4'], pura70ultra:['#7f1d1d','#450a0a','#f87171'],
+  xiaomi15ultra:['#e2e8f0','#1e293b','#94a3b8'], pixel9proxl:['#f472b6','#be185d','#fbcfe8'],
+  galaxys25ultra:['#475569','#1e293b','#cbd5e1'], iphone16promax:['#d6c7b2','#8c7a65','#f5ebe0'],
+  vivox200ultra:['#3b82f6','#1e1b4b','#93c5fd'], findx9ultra:['#d97706','#78350f','#fde68a'],
+  honorrobotphone:['#06b6d4','#164e63','#67e8f9'], metavertu2:['#7f1d1d','#18181b','#eab308'],
+  phonezzzzero:['#7c3aed','#09090b','#c084fc']
+};
+const T=PAL[id]||['#3b82f6','#1d4ed8','#93c5fd'];
+const L=(x,y,r)=>`<circle cx='${x}' cy='${y}' r='${r}' fill='#111318' stroke='#64748b' stroke-width='2.5'/><circle cx='${x}' cy='${y}' r='${r*.68}' fill='#090d16'/><circle cx='${x}' cy='${y}' r='${r*.45}' fill='#1e3a8a' opacity='.85'/><circle cx='${x-r*.25}' cy='${y-r*.25}' r='${r*.18}' fill='#60a5fa' opacity='.9'/>`;
+const F=(x,y,r=6)=>`<circle cx='${x}' cy='${y}' r='${r}' fill='#fef08a' stroke='#ca8a04' stroke-width='1.2'/>`;
+
+const TX=(x,y,txt,s=16,ls=1,op=.45,a='middle',w=700)=>`<text x='${x}' y='${y}' font-family='Arial,Helvetica,sans-serif' font-size='${s}' font-weight='${w}' letter-spacing='${ls}' fill='#ffffff' fill-opacity='${op}' text-anchor='${a}'>${txt}</text>`;
+const IS=(x,y,w,h,r)=>`<rect x='${x}' y='${y}' width='${w}' height='${h}' rx='${r}' fill='#0b0d10' stroke='#ffffff' stroke-opacity='.22' stroke-width='1.5'/>`;
+const PUCK=(cx,cy,r)=>`<circle cx='${cx}' cy='${cy}' r='${r}' fill='#0d0f13' stroke='#ffffff' stroke-opacity='.25' stroke-width='2'/><circle cx='${cx}' cy='${cy}' r='${r-8}' fill='none' stroke='#ffffff' stroke-opacity='.08' stroke-width='1.5'/>`;
+const RING=(x,y,r)=>`<circle cx='${x}' cy='${y}' r='${r}' fill='none' stroke='#ffffff' stroke-opacity='.2' stroke-width='2'/>`;
+const SCREW=(x,y)=>`<circle cx='${x}' cy='${y}' r='6' fill='#0b0d10' stroke='#ffffff' stroke-opacity='.35' stroke-width='1.2'/><path d='M${x-3} ${y}H${x+3}M${x} ${y-3}V${y+3}' stroke='#ffffff' stroke-opacity='.5' stroke-width='1.2'/>`;
+const GL=d=>`<path d='${d}' fill='none' stroke='#ffffff' stroke-opacity='.14' stroke-width='18' stroke-linecap='round'/><path d='${d}' fill='none' stroke='#ffffff' stroke-opacity='.6' stroke-width='9' stroke-linecap='round'/>`;
+const BAR=(x,y,w,h,r)=>`<rect x='${x}' y='${y}' width='${w}' height='${h}' rx='${r}' fill='#ffffff' fill-opacity='.07' stroke='#ffffff' stroke-opacity='.2' stroke-width='1.5'/>`;
+let inner='';
+switch(art.k){
+case 'stripeL':inner=`<rect x='30' y='3' width='78' height='734' fill='url(#st)'/><rect x='106' y='3' width='2' height='734' fill='#ffffff' fill-opacity='.1'/>`+IS(42,40,54,118,27)+L(69,78,17)+F(69,124,7)+TX(69,182,'13MP',11,1,.35)+TX(69,702,'Redmi',19,1,.55)+TX(230,702,'9A',11,2,.28);break;
+case 'squareTL':inner=IS(30,34,96,96,24)+L(58,62,15)+L(98,62,10)+L(58,102,10)+F(98,102,5)+TX(78,150,'AI TRIPLE CAM',8,1.5,.3)+TX(180,700,'Redmi',18,2,.5);break;
+case 'tecnoRect':inner=IS(30,34,110,120,26)+L(64,72,18)+L(106,72,12)+L(64,116,12)+F(106,116,6)+TX(85,180,'50MP',9,1,.32)+TX(180,700,'TECNO',16,4,.45);break;
+case 'infinixRect':inner=IS(28,32,120,150,30)+L(66,74,20)+L(112,74,12)+L(66,124,12)+F(112,124,6)+TX(88,206,'108MP OIS',8,1,.3)+TX(180,700,'Infinix',17,2,.45);break;
+case 'rectTL':inner=`<rect x='3' y='3' width='120' height='734' fill='url(#st)'/>`+IS(36,36,84,148,26)+L(78,74,17)+L(58,118,10)+L(98,118,10)+F(78,152,5)+TX(78,206,'64MP',9,1,.32)+TX(240,700,'Redmi Note',14,1,.42);break;
+case 'note13':inner=RING(66,70,26)+L(66,70,22)+RING(66,130,20)+L(66,130,16)+RING(126,100,20)+L(126,100,16)+F(126,150,6)+TX(96,190,'200MP OIS',9,1,.32)+TX(240,700,'Redmi Note',13,1,.42);break;
+case 'cmf':inner=RING(78,84,34)+L(78,84,26)+F(140,60,6)+`<circle cx='300' cy='50' r='4' fill='#ffffff' fill-opacity='.25'/>`+SCREW(312,676)+TX(180,700,'CMF',20,6,.55);break;
+case 'pocoBand':inner=`<rect x='126' y='3' width='108' height='734' fill='url(#st)'/><rect x='124' y='3' width='2' height='734' fill='#ffffff' fill-opacity='.08'/><rect x='234' y='3' width='2' height='734' fill='#ffffff' fill-opacity='.08'/>`+IS(147,36,66,172,30)+L(180,76,20)+L(180,128,11)+L(180,164,11)+F(180,196,5)+TX(180,560,'POCO',26,4,.6,'middle',900)+TX(180,586,'X3 PRO',10,3,.35);break;
+case 'pocoSquare':inner=IS(30,34,104,104,26)+L(62,66,18)+L(102,66,12)+L(62,106,12)+F(102,106,5)+TX(180,690,'POCO',22,5,.55,'middle',900);break;
+case 'starPuck':inner=PUCK(180,120,86)+`<circle cx='180' cy='120' r='78' fill='none' stroke='#ffffff' stroke-opacity='.15' stroke-width='2' stroke-dasharray='3 7'/>`+L(180,78,20)+L(146,150,14)+L(214,150,14)+F(180,140,5)+TX(180,700,'HONOR',16,5,.5);break;
+case 'pocoVert':inner=IS(30,34,96,150,30)+L(78,74,22)+L(78,132,18)+F(78,168,5)+TX(180,690,'POCO',22,5,.55,'middle',900);break;
+case 'glyph2a':inner=L(70,74,18)+L(70,132,18)+F(70,180,5)+GL('M250 44 A62 62 0 0 1 318 112')+GL('M300 180 L300 330')+GL('M120 656 L164 656')+`<circle cx='210' cy='640' r='6' fill='#ffffff' fill-opacity='.5'/>`+TX(180,700,'NOTHING',13,6,.4);break;
+case 'motoSquare':inner=`<rect x='28' y='28' width='120' height='120' rx='34' fill='#ffffff' fill-opacity='.04' stroke='#ffffff' stroke-opacity='.18' stroke-width='1.5'/>`+L(64,64,18)+L(112,64,18)+L(64,112,18)+F(112,112,6)+TX(180,700,'motorola',15,2,.45);break;
+case 'samsungDots':inner=L(56,66,16)+L(56,116,16)+L(56,166,16)+F(92,66,5)+TX(180,694,'SAMSUNG',13,5,.42);break;
+case 'nord':inner=`<rect x='3' y='3' width='354' height='240' fill='#ffffff' fill-opacity='.06'/>`+RING(80,80,30)+L(80,80,22)+RING(80,150,30)+L(80,150,22)+F(130,80,6)+TX(80,208,'NORD',9,3,.3)+TX(180,700,'OnePlus',15,2,.45);break;
+case 'xiaomi12':inner=IS(34,36,76,190,34)+L(72,82,22)+L(72,140,13)+L(72,180,13)+F(72,210,5)+TX(72,252,'50MP OIS',8,1,.3)+TX(44,700,'Xiaomi',17,1,.45,'start');break;
+case 'pixelBar':inner=BAR(20,96,320,64,32)+L(80,128,18)+L(130,128,12)+F(180,128,6)+TX(180,420,'G',64,0,.1,'middle',900)+TX(180,700,'Google',16,1,.45);break;
+case 'watchPuck':inner=PUCK(180,120,88)+`<circle cx='180' cy='120' r='80' fill='none' stroke='#ffffff' stroke-opacity='.2' stroke-width='3' stroke-dasharray='2 6'/>`+L(150,96,20)+L(210,96,14)+`<rect x='150' y='140' width='60' height='26' rx='8' fill='#04060a' stroke='#ffffff' stroke-opacity='.2'/>`+F(228,152,4)+TX(180,700,'realme',16,2,.5);break;
+case 'meizu':inner=RING(60,70,19)+L(60,70,15)+RING(60,120,19)+L(60,120,15)+RING(60,170,19)+L(60,170,15)+F(96,70,5)+TX(180,700,'MEIZU',14,5,.45);break;
+case 'iqoo':inner=IS(30,34,110,110,30)+L(68,72,20)+L(112,116,20)+F(112,72,6)+TX(85,166,'iQOO',12,2,.5)+TX(180,700,'iQOO',16,3,.45);break;
+case 'gtSquare':inner=IS(28,30,130,130,36)+L(66,68,20)+L(120,68,20)+L(66,122,20)+F(120,122,6)+TX(93,182,'GT 7 PRO',8,2,.3)+TX(180,700,'realme',16,2,.5);break;
+case 'opCircle':inner=PUCK(70,120,86)+L(70,76,20)+L(40,140,16)+L(100,140,16)+F(70,170,5)+TX(126,120,'H',14,0,.5)+TX(180,700,'ONEPLUS',14,4,.45);break;
+case 'glyph3':{let gm='';for(let r=0;r<9;r++)for(let c=0;c<6;c++){const op=((r*5+c)%7===0)?'.75':'.16';gm+=`<circle cx='${224+c*20}' cy='${64+r*20}' r='4' fill='#ffffff' fill-opacity='${op}'/>`;}inner=PUCK(96,110,78)+L(72,80,18)+L(120,80,18)+L(96,140,18)+gm+TX(180,700,'NOTHING',13,6,.4);break;}
+case 'flip':inner=`<rect x='16' y='16' width='328' height='336' rx='44' fill='#0a0c0f' stroke='#ffffff' stroke-opacity='.15' stroke-width='1.5'/>`+L(70,70,18)+L(130,70,18)+F(180,70,5)+TX(180,210,'12:45',44,2,.75,'middle',800)+TX(180,244,'ЧТ, 10 ДЕК',10,3,.4)+`<rect x='3' y='368' width='354' height='4' fill='#ffffff' fill-opacity='.12'/><circle cx='180' cy='540' r='26' fill='none' stroke='#ffffff' stroke-opacity='.35' stroke-width='2'/><path d='M166 548 L174 530 L180 542 L186 530 L194 548' fill='none' stroke='#ffffff' stroke-opacity='.55' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/>`+TX(180,700,'razr',18,3,.5);break;
+case 'magicPuck':inner=PUCK(180,120,88)+L(180,74,20)+L(142,148,16)+L(218,148,16)+F(180,140,5)+TX(180,236,'AI MATRIX CAMERA',7,2,.3)+TX(180,700,'HONOR',16,5,.5);break;
+case 'sony':inner=IS(30,30,64,190,32)+L(62,66,16)+L(62,116,16)+L(62,166,16)+F(62,196,4)+TX(62,246,'ZEISS T*',8,1,.35)+TX(180,700,'XPERIA',14,6,.45);break;
+case 'iphone':inner=`<rect x='30' y='30' width='150' height='150' rx='40' fill='#ffffff' fill-opacity='.05' stroke='#ffffff' stroke-opacity='.22' stroke-width='1.5'/>`+L(74,74,23)+L(134,104,23)+L(74,134,23)+`<circle cx='134' cy='148' r='7' fill='#0a0c10'/>`+F(134,60,6)+TX(180,694,'iPhone',17,1,.4);break;
+case 'nubia':inner=RING(80,90,30)+L(80,90,22)+L(80,160,14)+F(120,90,5)+`<rect x='30' y='220' width='120' height='2' fill='#ffffff' fill-opacity='.2'/>`+TX(180,700,'nubia',18,3,.5);break;
+case 'rog':{let vents='';for(let i=0;i<5;i++)vents+=`<rect x='${210+i*18}' y='600' width='8' height='44' rx='4' fill='#000000' fill-opacity='.4' stroke='#ffffff' stroke-opacity='.1'/>`;inner=`<path d='M60 60 L150 40 L160 90 L70 110 Z' fill='#ffffff' fill-opacity='.03' stroke='#ffffff' stroke-opacity='.25' stroke-width='1.5'/>`+L(95,70,16)+L(130,80,10)+`<path d='M150 380 L190 360 L210 380 L190 400 Z' fill='none' stroke='#ffffff' stroke-opacity='.5' stroke-width='2.5' stroke-linejoin='round'/><path d='M178 388 L196 372' stroke='#ffffff' stroke-opacity='.5' stroke-width='2.5' stroke-linecap='round'/>`+vents+TX(180,440,'ROG',26,8,.6,'middle',900)+TX(180,700,'ASUS',13,5,.4);break;}
+case 'redmagic':{let blades='';for(let i=0;i<6;i++){const a=i*60*Math.PI/180;blades+=`<path d='M${(180+10*Math.cos(a)).toFixed(1)} ${(560+10*Math.sin(a)).toFixed(1)} L${(180+28*Math.cos(a)).toFixed(1)} ${(560+28*Math.sin(a)).toFixed(1)}' stroke='#ffffff' stroke-opacity='.4' stroke-width='3' stroke-linecap='round'/>`;}inner=`<rect x='150' y='3' width='60' height='734' fill='#ffffff' fill-opacity='.05'/><rect x='148' y='3' width='2' height='734' fill='#ffffff' fill-opacity='.25'/><rect x='210' y='3' width='2' height='734' fill='#ffffff' fill-opacity='.25'/>`+L(180,80,18)+L(180,130,14)+L(180,172,14)+F(180,210,5)+`<circle cx='180' cy='560' r='34' fill='#0b0d10' stroke='#ffffff' stroke-opacity='.3' stroke-width='2'/>`+blades+`<circle cx='180' cy='560' r='8' fill='#ffffff' fill-opacity='.3'/>`+TX(180,640,'REDMAGIC',12,3,.55);break;}
+case 'pura':inner=`<path d='M180 42 Q196 42 204 56 L252 150 Q262 170 240 176 L120 176 Q98 170 108 150 L156 56 Q164 42 180 42 Z' fill='#0b0d10' stroke='#ffffff' stroke-opacity='.22' stroke-width='1.5'/>`+L(180,86,20)+L(146,146,16)+L(214,146,16)+F(180,150,5)+TX(180,210,'XMAGE',10,3,.4)+TX(180,700,'HUAWEI',14,4,.45);break;
+case 'leicaPuck':inner=PUCK(180,124,96)+L(146,92,22)+L(214,92,22)+L(146,158,22)+`<rect x='196' y='140' width='36' height='36' rx='8' fill='#04060a' stroke='#ffffff' stroke-opacity='.2'/>`+TX(180,246,'LEICA',12,4,.5)+TX(180,700,'Xiaomi',17,1,.5);break;
+case 'pixelBarPro':inner=BAR(16,92,328,72,36)+L(76,128,20)+L(130,128,16)+L(184,128,16)+F(230,128,6)+TX(180,420,'G',64,0,.1,'middle',900)+TX(180,700,'Google',16,1,.45);break;
+case 'samsungUltra':inner=L(56,64,18)+L(56,118,18)+L(56,172,18)+L(96,118,9)+F(96,64,5)+TX(180,694,'SAMSUNG',13,5,.42);break;
+case 'iphone16':inner=`<rect x='28' y='28' width='158' height='158' rx='42' fill='#ffffff' fill-opacity='.05' stroke='#ffffff' stroke-opacity='.22' stroke-width='1.5'/>`+L(74,74,25)+L(138,106,25)+L(74,138,25)+`<circle cx='138' cy='150' r='8' fill='#0a0c10'/>`+F(138,60,7)+TX(180,694,'iPhone',17,1,.4);break;
+case 'vivoPuck':inner=PUCK(180,128,100)+L(146,94,24)+L(214,94,24)+L(180,166,26)+F(146,160,5)+TX(180,252,'ZEISS',12,5,.55)+TX(180,700,'vivo',18,2,.5);break;
+case 'oppoPuck':inner=PUCK(180,126,98)+L(148,92,22)+L(212,92,22)+L(148,158,22)+`<rect x='194' y='140' width='38' height='38' rx='9' fill='#04060a' stroke='#ffffff' stroke-opacity='.2'/>`+TX(180,250,'HASSELBLAD',9,3,.45)+TX(180,700,'OPPO',16,4,.5);break;
+case 'robot':inner=`<path d='M120 240 L120 150 Q120 120 150 116 L156 115' fill='none' stroke='#ffffff' stroke-opacity='.35' stroke-width='10' stroke-linecap='round'/><circle cx='120' cy='240' r='10' fill='#0b0d10' stroke='#ffffff' stroke-opacity='.4' stroke-width='2'/><circle cx='120' cy='150' r='8' fill='#0b0d10' stroke='#ffffff' stroke-opacity='.4' stroke-width='2'/><rect x='104' y='252' width='32' height='14' rx='6' fill='#ffffff' fill-opacity='.08' stroke='#ffffff' stroke-opacity='.2'/>`+RING(220,110,74)+PUCK(220,110,64)+L(220,110,30)+TX(220,206,'GIMBAL AI',8,2,.35)+TX(180,700,'HONOR',16,5,.5);break;
+case 'vertu':inner=`<rect x='158' y='3' width='44' height='734' fill='#4a505a' fill-opacity='.8'/><rect x='156' y='3' width='2' height='734' fill='#ffffff' fill-opacity='.3'/><rect x='202' y='3' width='2' height='734' fill='#ffffff' fill-opacity='.3'/>`+SCREW(180,60)+SCREW(180,370)+SCREW(180,680)+L(180,120,18)+F(180,160,5)+`<path d='M150 300 L180 350 L210 300' fill='none' stroke='#ffffff' stroke-opacity='.7' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/>`+TX(180,430,'VERTU',16,8,.6)+TX(180,460,'META VERTU 2',8,3,.35)+TX(180,660,'LIMITED EDITION',8,3,.35);break;
+case 'zero':inner=`<path d='M40 300 H100 V340 H180 M40 380 H80 V430 H140 M320 300 H260 V360 H200 M320 420 H280 V470 H220' fill='none' stroke='#ffffff' stroke-opacity='.14' stroke-width='2'/><circle cx='180' cy='340' r='3' fill='#ffffff' fill-opacity='.4'/><circle cx='140' cy='430' r='3' fill='#ffffff' fill-opacity='.4'/><circle cx='200' cy='360' r='3' fill='#ffffff' fill-opacity='.4'/><circle cx='220' cy='470' r='3' fill='#ffffff' fill-opacity='.4'/>`+RING(60,110,44)+L(60,70,12)+L(60,110,12)+L(60,150,12)+TX(182,424,'Zzz',72,2,.1,'middle',900)+TX(180,420,'Zzz',72,2,.5,'middle',900)+TX(180,660,'LIMITED 001/999',8,3,.35)+TX(180,700,'PHONEZZZ ZERO',11,4,.5);break;
+default:inner=IS(30,34,96,96,24)+L(58,62,15)+F(98,102,5);
+}
+const tex=art.x==='dots'?"<pattern id='t' width='8' height='8' patternUnits='userSpaceOnUse'><circle cx='2' cy='2' r='.8' fill='#ffffff' fill-opacity='.05'/></pattern>":art.x==='leather'?"<pattern id='t' width='10' height='10' patternUnits='userSpaceOnUse'><path d='M0 5 Q2.5 0 5 5 T10 5' fill='none' stroke='#ffffff' stroke-opacity='.05' stroke-width='1'/></pattern>":art.x==='diag'?"<pattern id='t' width='7' height='7' patternTransform='rotate(45)' patternUnits='userSpaceOnUse'><rect width='7' height='7' fill='none'/><line x1='0' y1='0' x2='0' y2='7' stroke='#ffffff' stroke-opacity='.05' stroke-width='1.5'/></pattern>":"<pattern id='t' width='8' height='8' patternUnits='userSpaceOnUse'><rect width='8' height='8' fill='none'/></pattern>";
+return `<svg xmlns='http://www.w3.org/2000/svg' width='360' height='740' viewBox='0 0 360 740'><defs>`
++`<linearGradient id='b' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${T[0]}'/><stop offset='.55' stop-color='${T[1]}'/><stop offset='1' stop-color='${T[2]}'/></linearGradient>`
++`<linearGradient id='s' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#ffffff' stop-opacity='.13'/><stop offset='.5' stop-color='#ffffff' stop-opacity='.03'/><stop offset='1' stop-color='#000000' stop-opacity='.18'/></linearGradient>`
++`<linearGradient id='st' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#ffffff' stop-opacity='.12'/><stop offset='1' stop-color='#ffffff' stop-opacity='.02'/></linearGradient>`
++`<radialGradient id='l' cx='.35' cy='.3' r='.9'><stop offset='0' stop-color='#3c434d'/><stop offset='.5' stop-color='#12151a'/><stop offset='1' stop-color='#05070a'/></radialGradient>`
++`<radialGradient id='v' cx='.5' cy='.42' r='.85'><stop offset='.62' stop-color='#000000' stop-opacity='0'/><stop offset='1' stop-color='#000000' stop-opacity='.3'/></radialGradient>`
++tex+`<clipPath id='c'><rect x='3' y='3' width='354' height='734' rx='53'/></clipPath></defs>`
++`<rect x='355' y='168' width='5' height='52' rx='2.5' fill='#3a4046'/><rect x='355' y='236' width='5' height='84' rx='2.5' fill='#3a4046'/>`
++`<rect x='3' y='3' width='354' height='734' rx='53' fill='url(#b)'/>`
++`<g clip-path='url(#c)'><rect x='3' y='3' width='354' height='734' fill='url(#t)'/>`
++`<rect x='3' y='96' width='354' height='1.5' fill='#ffffff' fill-opacity='.05'/><rect x='3' y='642' width='354' height='1.5' fill='#ffffff' fill-opacity='.05'/>`
++inner+`<rect x='3' y='3' width='354' height='734' fill='url(#s)'/><rect x='3' y='3' width='354' height='734' fill='url(#v)'/>`
++TX(180,727,'PHONEZZZ EDITION',8,3,.22)
++`</g><rect x='3.5' y='3.5' width='353' height='733' rx='52.5' fill='none' stroke='#ffffff' stroke-opacity='.3' stroke-width='1.6'/></svg>`;
+}
+function svgURI(id){if(!svgCache[id])svgCache[id]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(buildPhoneSVG(id));return svgCache[id];}
+function applyImg(el,id){const url=(PHONE_IMAGES[id]||'').trim();el.onerror=()=>{el.onerror=null;el.src=svgURI(id);};el.src=url||svgURI(id);}
+function haptic(kind){try{const h=TG&&TG.HapticFeedback;if(!h)return;if(kind==='light'||kind==='medium'||kind==='heavy')h.impactOccurred(kind);else if(kind==='select')h.selectionChanged();else h.notificationOccurred(kind);}catch(e){}}
+const AudioSys=(()=>{
+let ctx=null,master,ui,amb,ambLp,rev,dly,dlySend,noiseBuf,schedTimer=null,nextChord=0,ci=0,nextNote=0,muteTO=null;
+const CHORDS=[[110,164.81,196,246.94,261.63],[87.31,130.81,164.81,196,220],[130.81,196,246.94,293.66,329.63],[98,146.83,164.81,220,246.94]];
+const POOL=[523.25,587.33,659.26,783.99,880];
+const g=v=>{const n=ctx.createGain();n.gain.value=v;return n;};
+function makeIR(sec,decay){const len=Math.floor(ctx.sampleRate*sec);const buf=ctx.createBuffer(2,len,ctx.sampleRate);for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay);}return buf;}
+function init(){
+const Ctor=window.AudioContext||window.webkitAudioContext;if(!Ctor)return;
+ctx=new Ctor();
+master=g(.0001);
+const comp=ctx.createDynamicsCompressor();comp.threshold.value=-20;comp.knee.value=18;comp.ratio.value=5;comp.attack.value=.004;comp.release.value=.24;
+master.connect(comp);comp.connect(ctx.destination);
+ui=g(.9);ui.connect(master);
+ambLp=ctx.createBiquadFilter();ambLp.type='lowpass';ambLp.frequency.value=950;ambLp.Q.value=.6;
+const lfo=ctx.createOscillator();lfo.frequency.value=.06;const lfoG=g(170);lfo.connect(lfoG);lfoG.connect(ambLp.frequency);lfo.start();
+amb=g(.8);ambLp.connect(amb);amb.connect(master);
+rev=ctx.createConvolver();rev.buffer=makeIR(2.4,2.8);const revG=g(.5);rev.connect(revG);revG.connect(master);
+dly=ctx.createDelay(1);dly.delayTime.value=.42;
+const dlp=ctx.createBiquadFilter();dlp.type='lowpass';dlp.frequency.value=1600;const fb=g(.34);
+dly.connect(dlp);dlp.connect(fb);fb.connect(dly);
+const dlyG=g(.3);dly.connect(dlyG);dlyG.connect(master);
+const dRev=g(.4);dlyG.connect(dRev);dRev.connect(rev);
+dlySend=g(.5);dlySend.connect(dly);
+noiseBuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
+const nd=noiseBuf.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+master.gain.setTargetAtTime(S.set.sound?.9:.0001,ctx.currentTime,.12);
+nextChord=ctx.currentTime+.15;nextNote=ctx.currentTime+2.2;ci=0;
+schedTimer=setInterval(schedule,350);schedule();
+}
+function schedule(){
+if(!ctx||ctx.state!=='running'||!S.set.sound)return;
+const now=ctx.currentTime;
+while(nextChord<now+1.5){playChord(nextChord,CHORDS[ci%CHORDS.length]);ci++;nextChord+=8;}
+while(nextNote<now+1){if(Math.random()<.85)pluck(nextNote);nextNote+=1.7+Math.random()*1.6;}
+}
+function playChord(t,freqs){
+freqs.forEach((f,i)=>{
+const vg=ctx.createGain();
+vg.gain.setValueAtTime(.0001,t);vg.gain.linearRampToValueAtTime(.045,t+3.2);vg.gain.setValueAtTime(.045,t+7.6);vg.gain.linearRampToValueAtTime(.0001,t+11.5);
+let out=vg;
+if(ctx.createStereoPanner){const pan=ctx.createStereoPanner();pan.pan.value=(i%2?.35:-.35);vg.connect(pan);out=pan;}
+[0,-7].forEach(det=>{const o=ctx.createOscillator();o.type=det?'triangle':'sine';o.frequency.value=f;o.detune.value=det+(Math.random()*4-2);const og=g(det?.5:1);o.connect(og);og.connect(vg);o.start(t);o.stop(t+11.6);});
+out.connect(ambLp);
+const rs=g(.5);out.connect(rs);rs.connect(rev);
+const ds=g(.12);out.connect(ds);ds.connect(dly);
+});
+const sub=ctx.createOscillator();sub.type='sine';sub.frequency.value=freqs[0]/2;
+const sg=ctx.createGain();sg.gain.setValueAtTime(.0001,t);sg.gain.linearRampToValueAtTime(.06,t+3.5);sg.gain.setValueAtTime(.06,t+7.6);sg.gain.linearRampToValueAtTime(.0001,t+11.5);
+sub.connect(sg);sg.connect(ambLp);sub.start(t);sub.stop(t+11.6);
+}
+function pluck(t){
+const f=POOL[Math.floor(Math.random()*POOL.length)];
+const o=ctx.createOscillator();o.type='sine';o.frequency.value=f;
+const og=ctx.createGain();og.gain.setValueAtTime(.0001,t);og.gain.linearRampToValueAtTime(.05,t+.02);og.gain.exponentialRampToValueAtTime(.0001,t+1.7);
+const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;
+o.connect(og);og.connect(lp);
+let out=lp;
+if(ctx.createStereoPanner){const pan=ctx.createStereoPanner();pan.pan.value=Math.random()*1.2-.6;lp.connect(pan);out=pan;}
+const dry=g(.55);out.connect(dry);dry.connect(master);
+const ds=g(.6);out.connect(ds);ds.connect(dly);
+const rs=g(.5);out.connect(rs);rs.connect(rev);
+o.start(t);o.stop(t+1.8);
+}
+function tone(f0,f1,dur,type,vol,when=0,send=0){
+if(!ctx||!S.set.sound)return;
+const t=ctx.currentTime+when;
+const o=ctx.createOscillator();o.type=type;
+o.frequency.setValueAtTime(Math.max(f0,1),t);o.frequency.exponentialRampToValueAtTime(Math.max(f1,1),t+dur);
+const og=ctx.createGain();og.gain.setValueAtTime(.0001,t);og.gain.linearRampToValueAtTime(vol,t+.008);og.gain.exponentialRampToValueAtTime(.0001,t+dur);
+o.connect(og);og.connect(ui);
+if(send){const sg=g(send);og.connect(sg);sg.connect(dlySend);}
+o.start(t);o.stop(t+dur+.05);
+}
+function noise(dur,vol,fType,f,q,when=0){
+if(!ctx||!S.set.sound)return;
+const t=ctx.currentTime+when;
+const src=ctx.createBufferSource();src.buffer=noiseBuf;
+const flt=ctx.createBiquadFilter();flt.type=fType;flt.frequency.value=f;flt.Q.value=q;
+const ng=ctx.createGain();ng.gain.setValueAtTime(.0001,t);ng.gain.linearRampToValueAtTime(vol,t+.006);ng.gain.exponentialRampToValueAtTime(.0001,t+dur);
+src.connect(flt);flt.connect(ng);ng.connect(ui);
+src.start(t);src.stop(t+dur+.03);
+}
+return{
+unlock(){if(!ctx){init();if(ctx&&!S.set.sound)this.setMuted(true);}else if(ctx.state==='suspended'&&S.set.sound){ctx.resume().catch(()=>{});}},
+ready(){return !!ctx&&ctx.state==='running';},
+tap(opt){const j=1+(Math.random()*.06-.03);tone(520*j,300*j,.09,'sine',.22);noise(.03,.1,'bandpass',2600,1.2);if(opt)tone(1040*j,1040*j,.14,'sine',.05,.01,.3);},
+toggle(){tone(660,520,.06,'sine',.12);noise(.015,.05,'highpass',4200,.8);},
+buy(){[660,880,1320].forEach((f,i)=>tone(f,f,.5,'sine',.14,i*.07,.5));tone(1760,1760,.6,'sine',.05,.21,.6);noise(.25,.035,'highpass',6500,.7,.05);},
+error(){tone(150,95,.16,'sine',.16);},
+overheat(){noise(.7,.12,'lowpass',900,.7);tone(300,110,.6,'sine',.07);},
+cooled(){tone(520,520,.12,'sine',.1,0,.3);tone(780,780,.16,'sine',.1,.12,.3);},
+welcome(){if(!ctx||!S.set.sound)return;const t=ctx.currentTime;[523.25,659.26,783.99,987.77].forEach((f,i)=>{const o=ctx.createOscillator();o.type='sine';o.frequency.value=f;const og=ctx.createGain();const st=t+i*.09;og.gain.setValueAtTime(.0001,st);og.gain.linearRampToValueAtTime(.07,st+.3);og.gain.exponentialRampToValueAtTime(.0001,st+1.6);o.connect(og);og.connect(ui);const sg=g(.5);og.connect(sg);sg.connect(rev);o.start(st);o.stop(st+1.7);});noise(.4,.02,'highpass',7000,.7,.1);},
+plug(){tone(300,520,.12,'sine',.12);noise(.02,.06,'bandpass',3000,1.2);tone(780,780,.18,'sine',.08,.08,.4);},
+unplug(){tone(520,300,.14,'sine',.1);noise(.02,.05,'bandpass',2400,1.2);},
+dead(){[523.25,392,261.63].forEach((f,i)=>tone(f,f,.22,'sine',.08,i*.16));},
+bootUp(){[261.63,392,523.25].forEach((f,i)=>tone(f,f,.14,'sine',.09,i*.1,.3));},
+setMuted(m){if(!ctx)return;clearTimeout(muteTO);if(m){master.gain.setTargetAtTime(.0001,ctx.currentTime,.08);muteTO=setTimeout(()=>{if(!S.set.sound&&ctx.state==='running')ctx.suspend().catch(()=>{});},450);}else{ctx.resume().catch(()=>{});master.gain.setTargetAtTime(.9,ctx.currentTime,.1);}},
+suspend(){if(ctx&&ctx.state==='running')ctx.suspend().catch(()=>{});},
+resume(){if(ctx&&ctx.state==='suspended'&&S.set.sound)ctx.resume().catch(()=>{});}
+};
+})();
+const toastKeys={};
+function toast(msg,type='info',key=''){
+const now=Date.now();
+if(key){if(toastKeys[key]&&now-toastKeys[key]<1100)return;toastKeys[key]=now;}
+const box=$('toasts');
+while(box.children.length>=2)box.removeChild(box.firstChild);
+const el=document.createElement('div');
+el.className='toast glass'+(type==='err'?' err':'');
+el.innerHTML=icon(type==='err'?'alert':type==='ok'?'check':'info',15)+`<span>${msg}</span>`;
+box.appendChild(el);
+requestAnimationFrame(()=>el.classList.add('show'));
+setTimeout(()=>{el.classList.remove('show');setTimeout(()=>el.remove(),280);},2300);
+}
+function confirmModal(title,text,okLabel,onOk){
+const rootM=$('modal-root');
+rootM.innerHTML=`<div class="modal-scrim"><div class="modal glass"><div class="modal-title">${title}</div><div class="modal-text">${text}</div><div class="modal-row"><button class="modal-cancel">Отмена</button><button class="modal-ok danger">${okLabel}</button></div></div></div>`;
+const scrim=rootM.firstElementChild;
+requestAnimationFrame(()=>scrim.classList.add('show'));
+const close=()=>{scrim.classList.remove('show');setTimeout(()=>{rootM.innerHTML='';},220);document.removeEventListener('keydown',onKey);};
+const onKey=e=>{if(e.key==='Escape')close();};
+document.addEventListener('keydown',onKey);
+scrim.addEventListener('click',e=>{if(e.target===scrim)close();});
+scrim.querySelector('.modal-cancel').addEventListener('click',()=>{AudioSys.toggle();close();});
+scrim.querySelector('.modal-ok').addEventListener('click',()=>{AudioSys.toggle();close();onOk();});
+}
+const R={
+balNum:$('bal-num'),balValue:$('bal-value'),
+chipClick:$('chip-click'),chipAuto:$('chip-auto'),chipX2:$('chip-x2'),chipBat:$('chip-bat'),
+stage:$('stage'),persp:$('phone-persp'),bob:$('phone-bob'),tilt:$('phone-tilt'),
+img:$('phone-back-img'),veil:$('heat-veil'),glint:$('phone-glint'),shadow:$('phone-shadow'),
+thrBadge:$('thr-badge'),thrRing:$('thr-ring'),thrCount:$('thr-count'),
+deadBadge:$('dead-badge'),cableTag:$('cable-tag'),
+hint:$('tap-hint'),statusCard:$('status-card'),
+batFill:$('bat-fill'),batVal:$('bat-val'),
+chargeBtn:$('btn-charge'),chargeBtnTxt:$('charge-btn-txt'),chargeInfo:$('charge-info'),
+htFill:$('ht-fill'),htVal:$('ht-val'),zone:$('heat-zone'),zoneTag:$('zone-tag'),
+stageModel:$('stage-model'),stageStatus:$('stage-status'),
+hwList:$('hw-list'),shopList:$('shop-list'),hwSub:$('hw-sub'),
+stTaps:$('st-taps'),stEarned:$('st-earned'),dotHw:$('dot-hw'),dotShop:$('dot-shop'),
+btnTheme:$('btn-theme'),btnGlass:$('btn-glass'),btnSound:$('btn-sound'),sndIco:$('snd-ico')
+};
+let hwRefs={},shopRefs={};
+function renderHardware(){
+let html='';
+UPG.forEach(u=>{
+const lv=S.lv[u.id],max=u.max||MAX_LV,maxed=lv>=max,price=upgPrice(u,lv);
+const badge=u.id==='psu'?PSU_TIERS[lv].w+'W':'УР. '+lv;
+html+=`<div class="hw-card glass" data-card="${u.id}"><div class="hw-head"><div class="hw-ico">${icon(u.icon,20)}</div><div class="hw-tt"><div class="hw-name">${u.name}<span class="lv">${badge}</span></div><div class="hw-desc">${u.desc}</div></div></div><div class="hw-eff">${effLine(u.id,lv)}</div><div class="hw-foot"><div class="hw-prog"><div class="hw-prog-fill" style="width:${(lv/max*100).toFixed(1)}%"></div></div><button class="buy-btn ${maxed?'maxed':''}" data-buy="${u.id}" ${maxed?'disabled':''}>${maxed?'MAX':rub(price)}</button></div></div>`;
+});
+R.hwList.innerHTML=html;
+hwRefs={};
+UPG.forEach(u=>{hwRefs[u.id]={card:R.hwList.querySelector(`[data-card="${u.id}"]`),btn:R.hwList.querySelector(`[data-buy="${u.id}"]`)};});
+}
+function renderShop(){
+let html='',lastTier='';
+PHONES.forEach(p=>{
+if(p.tier!==lastTier){html+=`<div class="grp">${p.tier}</div>`;lastTier=p.tier;}
+const owned=S.owned.includes(p.id),cur=S.phone===p.id;
+html+=`<div class="shop-card glass ${cur?'cur':''}" data-card="${p.id}"><div class="sc-top"><div class="sc-thumb"><img alt="Задняя крышка ${p.name}" data-thumb="${p.id}" draggable="false"></div><div class="sc-info"><div class="sc-name">${p.name}</div><div class="sc-desc">${p.desc}</div><div class="sc-meta"><span class="chip mini">${icon('bolt',12)}+${fmt(p.base)} ₽/тап</span>${p.pas>0?`<span class="chip mini">${icon('bot',11)}+${fmt(p.pas)} ₽/с</span>`:''}${owned&&!cur?`<span class="chip mini">${icon('check',11)}в коллекции</span>`:''}</div></div></div><div class="sc-action">${!owned?`<div class="sc-prog"><div class="sc-prog-fill" data-prog></div></div><div class="sc-lack" data-lack></div>`:''}<button class="buy-btn wide ${cur?'current':''}" data-phone="${p.id}" ${cur?'disabled':''}>${cur?icon('check',14)+' Активен':owned?'Выбрать':icon('lock',13)+' '+rub(p.price)}</button></div></div>`;
+});
+R.shopList.innerHTML=html;
+shopRefs={};
+PHONES.forEach(p=>{
+const card=R.shopList.querySelector(`[data-card="${p.id}"]`);
+applyImg(card.querySelector(`[data-thumb="${p.id}"]`),p.id);
+shopRefs[p.id]={card,btn:card.querySelector(`[data-phone="${p.id}"]`),prog:card.querySelector('[data-prog]'),lack:card.querySelector('[data-lack]')};
+});
+}
+let lastChipKey='';
+function updateChips(force){
+const opt=isOpt(),eco=isEco();
+const key=tapGain()+'|'+autoRate()+'|'+opt+'|'+S.phone+'|'+S.dead+'|'+S.lv.psu;
+if(!force&&key===lastChipKey)return;
+lastChipKey=key;
+R.chipClick.innerHTML=icon('bolt',13)+`+${fmt(tapGain())} ₽/тап`;
+R.chipClick.classList.toggle('boost',opt&&!eco);
+R.chipAuto.innerHTML=icon('bot',13)+(S.dead?'офлайн':`+${fmt(autoRate())} ₽/сек`);
+R.chipX2.innerHTML=icon('flame',13)+(opt?'×2 активно':`×2 при ${OPT_LO}–${OPT_HI}°`);
+R.chipX2.classList.toggle('boost',opt);
+R.stageModel.textContent=phone().name.toUpperCase()+' · ЗАДНЯЯ КРЫШКА';
+R.hwSub.textContent='Прокачка · '+phone().name;
+}
+function insufficient(ref,price){
+AudioSys.error();haptic('error');
+toast(`Не хватает ${rub(price-S.bal)}`,'err','lack');
+if(ref&&ref.card){ref.card.classList.remove('shake');void ref.card.offsetWidth;ref.card.classList.add('shake');setTimeout(()=>ref.card.classList.remove('shake'),450);}
+}
+function flashCard(card){if(!card)return;card.classList.add('bought');setTimeout(()=>card.classList.remove('bought'),700);}
+function buyUpgrade(id){
+const u=UPG.find(x=>x.id===id);
+const lv=S.lv[id],max=u.max||MAX_LV;
+if(lv>=max)return;
+const price=upgPrice(u,lv);
+if(S.bal<price){insufficient(hwRefs[id],price);return;}
+S.bal-=price;S.lv[id]++;
+AudioSys.buy();haptic('success');
+toast(id==='psu'?`${u.name}: ${PSU_TIERS[S.lv.psu].name}`:`${u.name} — уровень ${S.lv[id]}`,'ok');
+renderHardware();updateChips(true);flashCard(hwRefs[id].card);markDirty();
+}
+function selectPhone(id,bought){
+S.phone=id;
+applyImg(R.img,id);
+R.img.alt='Задняя крышка '+phone().name;
+tilt.vry+=260;tilt.vs-=1.6;
+if(!bought){AudioSys.toggle();haptic('select');}
+renderShop();updateChips(true);markDirty();
+}
+function phoneAction(id){
+const p=PHONES.find(x=>x.id===id);
+const owned=S.owned.includes(id);
+if(owned){if(S.phone===id)return;selectPhone(id,false);toast(`${p.name} — теперь в руке`,'ok');return;}
+if(S.bal<p.price){insufficient(shopRefs[id],p.price);return;}
+S.bal-=p.price;S.owned.push(id);
+AudioSys.buy();haptic('success');
+selectPhone(id,true);
+toast(`Куплен ${p.name}! +${fmt(p.base)} ₽ за тап`,'ok');
+flashCard(shopRefs[id].card);
+}
+R.hwList.addEventListener('click',e=>{const btn=e.target.closest('[data-buy]');if(btn)buyUpgrade(btn.dataset.buy);});
+R.shopList.addEventListener('click',e=>{const btn=e.target.closest('[data-phone]');if(btn)phoneAction(btn.dataset.phone);});
+const tilt={rx:0,ry:0,s:1,vrx:0,vry:0,vs:0,trx:0,try_:0,ts:1};
+const pointers=new Map();
+function aimTilt(cx,cy){
+const r=R.persp.getBoundingClientRect();
+const nx=clamp((cx-(r.left+r.width/2))/(r.width/2),-1.2,1.2);
+const ny=clamp((cy-(r.top+r.height/2))/(r.height/2),-1.2,1.2);
+tilt.try_=nx*13;tilt.trx=-ny*11;tilt.ts=.962;
+}
+function releaseTilt(){tilt.trx=0;tilt.try_=0;tilt.ts=1;}
+let lastBlocked=0,lastPop=0;
+function spawnFloat(x,y,gain,opt,eco){
+const el=document.createElement('div');
+el.className='float-num'+(opt?' big':'');
+el.style.left=x+'px';el.style.top=y+'px';
+const sp=document.createElement('span');
+sp.style.setProperty('--dx',(Math.random()*56-28).toFixed(0)+'px');
+sp.style.setProperty('--rot',(Math.random()*16-8).toFixed(1)+'deg');
+const badge=opt?'<i>×2</i>':eco?'<i class="half">½</i>':'';
+sp.innerHTML=`+${fmt(gain)} ₽${badge}`;
+el.appendChild(sp);
+R.stage.appendChild(el);
+setTimeout(()=>el.remove(),1000);
+const floats=R.stage.querySelectorAll('.float-num');
+if(floats.length>36)floats[0].remove();
+}
+function spawnRipple(x,y){
+const el=document.createElement('div');
+el.className='ripple';el.style.left=x+'px';el.style.top=y+'px';
+R.stage.appendChild(el);
+setTimeout(()=>el.remove(),560);
+}
+function shakeStage(){R.stage.classList.remove('shake');void R.stage.offsetWidth;R.stage.classList.add('shake');setTimeout(()=>R.stage.classList.remove('shake'),450);}
+function enterThrottle(){
+S.heat=100;S.throttleUntil=Date.now()+THROTTLE_MS;
+R.thrBadge.hidden=false;
+AudioSys.overheat();haptic('warning');
+toast('Перегрев! Троттлинг 5 секунд','err','thr');
+markDirty();
+}
+function endThrottle(){
+S.throttleUntil=0;S.heat=Math.min(S.heat,22);
+R.thrBadge.hidden=true;
+AudioSys.cooled();haptic('success');
+toast('Смартфон остыл — можно тапать','ok','cool');
+markDirty();
+}
+function doTap(cx,cy){
+const now=Date.now();
+if(S.dead){if(now-lastBlocked>700){lastBlocked=now;AudioSys.error();haptic('error');shakeStage();toast('Разряжен — подключи зарядку','err','dead');}return;}
+if(now<S.throttleUntil){if(now-lastBlocked>700){lastBlocked=now;AudioSys.error();haptic('error');shakeStage();toast(`Троттлинг: ещё ${Math.ceil((S.throttleUntil-now)/1000)} с`,'err','thrblock');}return;}
+S.bat=Math.max(0,S.bat-drainPerTap());
+const eco=S.bat<BAT_ECO;
+S.heat=Math.min(100,S.heat+heatPerTap()*(S.charging?2:1));
+const opt=isOpt();
+const gain=tapGain();
+S.bal+=gain;S.totalEarned+=gain;S.taps++;
+const sr=R.stage.getBoundingClientRect();
+spawnFloat(cx-sr.left,cy-sr.top,gain,opt,eco);
+spawnRipple(cx-sr.left,cy-sr.top);
+AudioSys.tap(opt);haptic('light');
+if(now-lastPop>120){lastPop=now;R.balValue.classList.remove('pop');void R.balValue.offsetWidth;R.balValue.classList.add('pop');}
+if(S.taps>=5&&!R.hint.hidden)R.hint.hidden=true;
+if(S.bat<=0&&!S.dead){S.dead=true;onDead();}
+if(S.heat>=100&&!isThr())enterThrottle();
+markDirty();
+}
+function toggleCharge(){
+AudioSys.unlock();
+S.charging=!S.charging;
+if(S.charging){AudioSys.plug();haptic('success');toast(`Зарядка: ${psuTier().name}`,'ok','chg');}
+else{AudioSys.unplug();haptic('select');toast('Зарядка отключена','info','chg');}
+markDirty();slowTick();
+}
+function onDead(){AudioSys.dead();haptic('error');toast('Батарея села — смартфон выключился','err','dead');markDirty();}
+R.bob.addEventListener('pointerdown',e=>{
+e.preventDefault();
+if(e.button&&e.button!==0)return;
+pointers.set(e.pointerId,true);
+try{R.bob.setPointerCapture(e.pointerId);}catch(err){}
+aimTilt(e.clientX,e.clientY);
+doTap(e.clientX,e.clientY);
+});
+R.bob.addEventListener('pointermove',e=>{if(pointers.has(e.pointerId))aimTilt(e.clientX,e.clientY);});
+const liftPointer=e=>{pointers.delete(e.pointerId);if(pointers.size===0)releaseTilt();};
+R.bob.addEventListener('pointerup',liftPointer);
+R.bob.addEventListener('pointercancel',liftPointer);
+R.bob.addEventListener('keydown',e=>{
+if(e.key==='Enter'||e.key===' '){
+e.preventDefault();AudioSys.unlock();
+const r=R.persp.getBoundingClientRect();
+tilt.trx=-4;tilt.try_=3;tilt.ts=.965;
+doTap(r.left+r.width/2,r.top+r.height/2);
+setTimeout(releaseTilt,130);
+}
+});
+R.bob.addEventListener('contextmenu',e=>e.preventDefault());
+const PANELS={tap:$('panel-tap'),hw:$('panel-hw'),shop:$('panel-shop')};
+let curTab='tap';
+function goTab(name){
+if(name===curTab)return;
+curTab=name;
+AudioSys.unlock();AudioSys.toggle();haptic('select');
+document.querySelectorAll('.tab-btn').forEach(b=>{const on=b.dataset.tab===name;b.classList.toggle('active',on);b.setAttribute('aria-selected',on?'true':'false');});
+for(const k in PANELS){const on=k===name;PANELS[k].classList.toggle('active',on);try{PANELS[k].inert=!on;}catch(e){}}
+}
+document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>goTab(b.dataset.tab)));
+function applyTheme(t){
+S.set.theme=t;root.dataset.theme=t;
+$('meta-theme').content=t==='dark'?'#050505':'#FFFFFF';
+R.btnTheme.setAttribute('aria-label',t==='dark'?'Тема: чёрно-белая. Переключить на бело-чёрную':'Тема: бело-чёрная. Переключить на чёрно-белую');
+try{if(TG){TG.setHeaderColor(t==='dark'?'#050505':'#FFFFFF');TG.setBackgroundColor(t==='dark'?'#050505':'#FFFFFF');}}catch(e){}
+}
+function themeWipe(x,y,apply){
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!document.startViewTransition||reduce){apply();return;}
+try{
+const vt=document.startViewTransition(apply);
+vt.ready.then(()=>{
+const r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+document.documentElement.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${r}px at ${x}px ${y}px)`]},{duration:520,easing:'cubic-bezier(.3,.7,.3,1)',pseudoElement:'::view-transition-new(root)'});
+}).catch(()=>{});
+}catch(e){apply();}
+}
+R.btnTheme.addEventListener('click',e=>{
+AudioSys.unlock();AudioSys.toggle();haptic('select');
+const next=S.set.theme==='dark'?'light':'dark';
+const r=R.btnTheme.getBoundingClientRect();
+const x=e.clientX||(r.left+r.width/2),y=e.clientY||(r.top+r.height/2);
+themeWipe(x,y,()=>applyTheme(next));
+markDirty();
+});
+R.btnGlass.addEventListener('click',()=>{
+AudioSys.unlock();
+S.set.glass=!S.set.glass;
+root.dataset.glass=S.set.glass?'on':'off';
+R.btnGlass.classList.toggle('on',S.set.glass);
+R.btnGlass.setAttribute('aria-pressed',S.set.glass?'true':'false');
+AudioSys.toggle();haptic('select');
+toast(S.set.glass?'Жидкое стекло: включено':'Жидкое стекло: выключено — строгий плоский режим','info','glass');
+markDirty();
+});
+function paintSoundBtn(){
+R.sndIco.innerHTML=icon(S.set.sound?'sndOn':'sndOff',19);
+R.btnSound.classList.toggle('on',S.set.sound);
+R.btnSound.setAttribute('aria-pressed',S.set.sound?'true':'false');
+R.btnSound.setAttribute('aria-label',S.set.sound?'Звук включён. Выключить':'Звук выключен. Включить');
+}
+R.btnSound.addEventListener('click',()=>{
+S.set.sound=!S.set.sound;
+if(S.set.sound){AudioSys.unlock();AudioSys.setMuted(false);AudioSys.toggle();}
+else{AudioSys.toggle();AudioSys.setMuted(true);}
+haptic('select');paintSoundBtn();
+toast(S.set.sound?'Звук и эмбиент: включены':'Звук: выключен','info','snd');
+markDirty();
+});
+$('btn-reset').addEventListener('click',()=>{
+AudioSys.unlock();AudioSys.toggle();haptic('select');
+confirmModal('Стереть весь прогресс?','Баланс, прокачка и купленные смартфоны будут удалены безвозвратно. Настройки темы и звука останутся.','Стереть',()=>{
+const keep={...S.set};
+S=freshState();S.set=keep;save();
+displayBal=0;lastShownBal=-1;lastBalLen=-1;lastBatShown=-1;lastHtShown=-1;lastChipKey='';
+pointers.clear();releaseTilt();
+R.thrBadge.hidden=true;R.hint.hidden=false;
+applyImg(R.img,S.phone);
+renderHardware();renderShop();updateChips(true);
+goTab('tap');
+AudioSys.buy();haptic('success');
+toast('Прогресс сброшен. Снова здравствуй, Redmi 9A!','ok');
+});
+});
+let displayBal=S.bal,lastShownBal=-1,lastBalLen=-1;
+let lastBatShown=-1,lastHtShown=-1;
+let lastT=performance.now(),lastWall=Date.now();
+let slowAcc=0,saveAcc=0;
+function slowTick(){
+const thr=isThr(),opt=isOpt(),eco=isEco(),safe=S.bat>=BAT_SAFE;
+R.stage.classList.toggle('boost',opt&&!thr);
+R.stage.classList.toggle('hot',S.heat>=OPT_HI||thr);
+R.stage.classList.toggle('throttled',thr);
+R.stage.classList.toggle('charging',S.charging);
+R.stage.classList.toggle('dead',S.dead);
+R.statusCard.classList.toggle('stage-hot',S.heat>=OPT_HI||thr);
+R.statusCard.classList.toggle('stage-thr',thr);
+R.statusCard.classList.toggle('bat-low',eco||S.dead);
+R.batFill.classList.toggle('charging-fill',S.charging&&!S.dead);
+R.zoneTag.classList.toggle('active',opt);
+let st='НОРМА',cls='';
+if(S.dead){st='РАЗРЯЖЕН';cls='err';}
+else if(thr){st='ТРОТТЛИНГ';cls='err';}
+else if(S.heat>=OPT_HI){st='ЖАРКО!';cls='err';}
+else if(eco){st='ЭКО-РЕЖИМ ½';cls='eco';}
+else if(opt){st='ОПТИМУМ ×2';cls='ok';}
+else if(S.charging&&safe){st='УМНЫЙ РЕЖИМ';cls='ok';}
+else if(S.charging){st='ЗАРЯДКА';cls='ok';}
+if(R.stageStatus.textContent!==st)R.stageStatus.textContent=st;
+R.stageStatus.className=cls;
+if(S.dead){R.chipBat.hidden=false;R.chipBat.innerHTML=icon('batEmpty',13)+'Разряжен';}
+else if(eco){R.chipBat.hidden=false;R.chipBat.innerHTML=icon('batLow',13)+Math.round(S.bat)+'% · ½';}
+else R.chipBat.hidden=true;
+const psu=psuTier();
+R.chargeBtn.classList.toggle('on',S.charging);
+R.chargeBtn.classList.toggle('urge',S.dead&&!S.charging);
+R.chargeBtnTxt.textContent=S.charging?'Отключить зарядку':'Подключить зарядку';
+R.chargeInfo.textContent=S.charging?`${psu.w}W · ${(psu.w/psu.v).toFixed(1)}A${safe?' · умный режим':''}`:`Блок: ${psu.name}`;
+R.cableTag.hidden=!S.charging;
+if(S.charging)R.cableTag.textContent=`${psu.w}W · ${(psu.w/psu.v).toFixed(1)}A`;
+R.deadBadge.hidden=!S.dead;
+updateChips(false);
+let hwAvail=false;
+UPG.forEach(u=>{
+const lv=S.lv[u.id],ref=hwRefs[u.id];
+if(!ref)return;
+const can=lv<(u.max||MAX_LV)&&S.bal>=upgPrice(u,lv);
+ref.btn.classList.toggle('can',can);
+if(can)hwAvail=true;
+});
+let shopAvail=false;
+PHONES.forEach(p=>{
+const ref=shopRefs[p.id];
+if(!ref)return;
+const owned=S.owned.includes(p.id);
+if(!owned){
+const can=S.bal>=p.price;
+ref.btn.classList.toggle('can',can);
+if(can)shopAvail=true;
+if(ref.prog)ref.prog.style.width=clamp(S.bal/p.price*100,0,100).toFixed(1)+'%';
+if(ref.lack){
+if(can){ref.lack.textContent='Можно купить!';ref.lack.classList.add('ok');}
+else{ref.lack.textContent='Не хватает '+rub(p.price-S.bal);ref.lack.classList.remove('ok');}
+}
+}
+});
+R.dotHw.hidden=!hwAvail||curTab==='hw';
+R.dotShop.hidden=!shopAvail||curTab==='shop';
+R.stTaps.textContent=fmt(S.taps);
+R.stEarned.textContent=rub(S.totalEarned);
+}
+function loop(t){
+let dt=(t-lastT)/1000;lastT=t;
+if(dt<0)dt=0;
+const wall=Date.now();
+let wdt=(wall-lastWall)/1000;lastWall=wall;
+wdt=clamp(wdt,0,OFFLINE_CAP);
+const thrNow=wall<S.throttleUntil;
+if(S.charging){
+S.bat=Math.min(100,S.bat+chargeRateNow()*wdt);
+S.heat=Math.min(100,S.heat+chargeHeatRate()*wdt);
+if(S.dead&&S.bat>=BAT_BOOT){S.dead=false;AudioSys.bootUp();haptic('success');toast('Смартфон включился','ok','boot');markDirty();}
+}else if(!S.dead){
+S.bat=Math.max(0,S.bat-BAT_IDLE_DRAIN*wdt);
+if(S.bat<=0){S.dead=true;onDead();}
+}
+S.heat=Math.max(0,S.heat-(thrNow?16:coolRate())*wdt);
+if(S.charging&&S.heat>=100&&!thrNow)enterThrottle();
+if(!S.dead){const inc=autoRate()*wdt;if(inc>0){S.bal+=inc;S.totalEarned+=inc;}}
+if(S.throttleUntil&&wall>=S.throttleUntil)endThrottle();
+const pdt=Math.min(dt,.033),k=230,damp=15;
+tilt.vrx+=(tilt.trx-tilt.rx)*k*pdt;tilt.vrx*=Math.exp(-damp*pdt);tilt.rx+=tilt.vrx*pdt;
+tilt.vry+=(tilt.try_-tilt.ry)*k*pdt;tilt.vry*=Math.exp(-damp*pdt);tilt.ry+=tilt.vry*pdt;
+tilt.vs+=(tilt.ts-tilt.s)*k*pdt;tilt.vs*=Math.exp(-damp*pdt);tilt.s+=tilt.vs*pdt;
+R.tilt.style.transform=`rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg) scale(${tilt.s.toFixed(3)})`;
+R.glint.style.setProperty('--gx',(tilt.ry*2.2).toFixed(1)+'px');
+R.glint.style.setProperty('--go',clamp((Math.abs(tilt.rx)+Math.abs(tilt.ry))/26,0,.55).toFixed(2));
+R.shadow.style.transform=`translateX(calc(-50% + ${(tilt.ry*1.4).toFixed(1)}px)) scaleX(${(1+(1-tilt.s)*1.6).toFixed(3)})`;
+const diff=S.bal-displayBal;
+if(Math.abs(diff)<.6)displayBal=S.bal;
+else displayBal+=diff*Math.min(1,dt*7);
+const shown=Math.floor(displayBal);
+if(shown!==lastShownBal){
+lastShownBal=shown;
+const str=fmt(shown);
+R.balNum.textContent=str;
+if(str.length!==lastBalLen){lastBalLen=str.length;R.balValue.style.fontSize=(str.length>14?24:str.length>11?30:str.length>9?34:40)+'px';}
+}
+R.batFill.style.width=clamp(S.bat,0,100).toFixed(1)+'%';
+const batShown=Math.round(S.bat);
+if(batShown!==lastBatShown){lastBatShown=batShown;R.batVal.textContent=batShown+'%';}
+R.htFill.style.width=clamp(S.heat,0,100).toFixed(1)+'%';
+const htShown=Math.round(25+S.heat*.65);
+if(htShown!==lastHtShown){lastHtShown=htShown;R.htVal.textContent=htShown+'°C';}
+const thr=wall<S.throttleUntil;
+R.veil.style.opacity=S.dead?'0':thr?(.45+.15*Math.sin(t/150)).toFixed(2):(S.heat>70?((S.heat-70)/30*.5).toFixed(2):'0');
+if(thr){
+const remain=S.throttleUntil-wall;
+R.thrRing.style.strokeDashoffset=(RING_C*(1-remain/THROTTLE_MS)).toFixed(1);
+R.thrCount.textContent=(remain/1000).toFixed(1);
+}
+slowAcc+=dt;saveAcc+=dt;
+if(slowAcc>=.25){slowAcc=0;slowTick();}
+if(saveAcc>=5){saveAcc=0;save();}
+requestAnimationFrame(loop);
+}
+let pendingOffline='';
+function applyOffline(){
+const elapsed=(Date.now()-S.last)/1000;
+if(elapsed>3){
+let powered=elapsed;
+if(S.charging){
+S.bat=Math.min(100,S.bat+psuTier().rate*.6*elapsed);
+if(S.bat>=BAT_BOOT)S.dead=false;
+}else{
+powered=Math.min(elapsed,S.bat/BAT_IDLE_DRAIN);
+S.bat=Math.max(0,S.bat-BAT_IDLE_DRAIN*elapsed);
+if(S.bat<=0)S.dead=true;
+}
+const gain=autoRate()*Math.min(powered,OFFLINE_CAP);
+if(gain>=1){S.bal+=gain;S.totalEarned+=gain;pendingOffline=`Автомайнинг пока тебя не было: +${rub(gain)}`;}
+S.heat=Math.max(0,S.heat-coolRate()*elapsed);
+S.throttleUntil=0;
+}
+}
+function syncVh(){try{if(TG&&TG.viewportStableHeight)root.style.setProperty('--tg-vh',TG.viewportStableHeight+'px');}catch(e){}}
+try{if(TG){TG.ready();TG.expand();if(typeof TG.disableVerticalSwipes==='function')TG.disableVerticalSwipes();TG.onEvent('viewportChanged',syncVh);}}catch(e){}
+let pendingWelcome=false;
+document.addEventListener('pointerdown',()=>{
+AudioSys.unlock();
+if(pendingWelcome&&AudioSys.ready()){pendingWelcome=false;AudioSys.welcome();}
+},{capture:true});
+document.addEventListener('dblclick',e=>e.preventDefault());
+document.addEventListener('gesturestart',e=>e.preventDefault());
+$('app').addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('visibilitychange',()=>{
+if(document.hidden){save();AudioSys.suspend();}
+else{AudioSys.resume();syncVh();}
+});
+window.addEventListener('pagehide',save);
+function runSplash(){
+const sp=$('splash');
+if(!sp)return;
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+let finished=false;
+const finish=()=>{
+if(finished)return;
+finished=true;
+sp.classList.add('done');
+setTimeout(()=>sp.remove(),600);
+if(AudioSys.ready())AudioSys.welcome();
+else pendingWelcome=true;
+};
+sp.addEventListener('pointerdown',()=>{AudioSys.unlock();finish();});
+setTimeout(finish,reduce?700:2050);
+}
+function boot(){
+applyOffline();
+applyTheme(S.set.theme);
+root.dataset.glass=S.set.glass?'on':'off';
+R.btnGlass.classList.toggle('on',S.set.glass);
+R.btnGlass.setAttribute('aria-pressed',S.set.glass?'true':'false');
+paintSoundBtn();
+R.zone.style.left=OPT_LO+'%';
+R.zone.style.width=(OPT_HI-OPT_LO)+'%';
+R.zoneTag.style.left=((OPT_LO+OPT_HI)/2)+'%';
+applyImg(R.img,S.phone);
+R.img.alt='Задняя крышка '+phone().name;
+R.hint.hidden=S.taps>=5;
+R.chargeBtn.addEventListener('click',toggleCharge);
+renderHardware();renderShop();updateChips(true);
+try{PANELS.hw.inert=true;PANELS.shop.inert=true;}catch(e){}
+syncVh();
+displayBal=S.bal;
+slowTick();
+requestAnimationFrame(loop);
+runSplash();
+if(loaded.migrated)setTimeout(()=>toast('Прогресс перенесён в Phonezzz ✨','ok'),2600);
+else if(wasFresh)setTimeout(()=>toast('Redmi 9A в руке — тапай по задней крышке!','info'),2600);
+else if(pendingOffline)setTimeout(()=>toast(pendingOffline,'ok'),2700);
+save();
+}
+boot();
+</script>
+</body>
+</html>
+```<style>
+/* 1. Фикс заставки: запрещаем перенос буквы z на новую строку */
+.sp-card {
+  padding: 28px 24px 24px !important;
+  max-width: 92vw !important;
+}
+.sp-word {
+  white-space: nowrap !important;
+  font-size: clamp(28px, 8.8vw, 48px) !important;
+}
+
+/* 2. Фикс главного экрана: уменьшаем телефон и раздвигаем отступы, чтобы не перекрывал датчики */
+#panel-tap {
+  justify-content: space-between !important;
+  gap: 6px !important;
+}
+.stage {
+  min-height: 0 !important;
+  flex: 1 1 auto !important;
+  padding: 24px 0 12px !important;
+  overflow: hidden !important;
+}
+.phone-persp {
+  max-height: min(330px, 38vh) !important;
+  width: auto !important;
+}
+.stage-cap {
+  top: 2px !important;
+  z-index: 20 !important;
+}
+.status-card {
+  position: relative !important;
+  z-index: 20 !important;
+  padding: 10px 12px 12px !important;
+  gap: 10px !important;
+}
+</style>
+<script src="online.js"></script>
+</body>
+</html>
