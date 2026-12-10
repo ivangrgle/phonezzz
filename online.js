@@ -17,7 +17,6 @@
       method: opts.method || "GET",
       headers: {
         "apikey": SUPABASE_KEY,
-        "Authorization": "Bearer " + SUPABASE_KEY,
         "Content-Type": "application/json",
         "Prefer": opts.prefer || "return=representation"
       },
@@ -157,7 +156,7 @@
     }
 
     if (curTab === "ref") {
-      const refLink = "https://t.me" + BOT_USERNAME + "?start=ref_" + USER_ID;
+      const refLink = "https://t.me/" + BOT_USERNAME + "?start=ref_" + USER_ID;
       body.innerHTML = '<div class="om-card" style="flex-direction:column;align-items:stretch;gap:10px"><div style="font:800 14px var(--fd)">Зови друзей в Phonezzz!</div><div style="font-size:12px;opacity:.75">Скидывай ссылку друзьям в Telegram, соревнуйтесь в Топ-50 и торгуйте смартфонами на рынке.</div><input class="om-input" readonly value="' + refLink + '" onclick="this.select()"><button class="om-btn" onclick="navigator.clipboard?.writeText(\'' + refLink + '\');alert(\'Ссылка скопирована!\')">Скопировать ссылку</button></div>';
     }
   }
