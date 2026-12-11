@@ -1,16 +1,26 @@
 (function() {
-  const SUPABASE_URL = "https://supabase.co";
+  const SUPABASE_URL = "https://" + "qzdmqnqhtlyzybvyoksl.supabase.co";
   const SUPABASE_KEY = "sb_publishable_xVn1scFiVFKDhwmiLYIoxg_pEBgDgcW";
-  const BOT_USERNAME = "phonezzz_game_bot";
+  const BOT_USERNAME = "phonezzz_bot";
+  const HIDE_IDS = [5546223170]; // впиши свой цифровой Telegram ID через запятую, чтобы скрыть себя из Топ-50
 
-  const tg = window.Telegram && window.Telegram.WebApp;
-  const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-  const USER_ID = tgUser ? tgUser.id : (Number(localStorage.getItem("pzz_guest_id")) || (() => {
-    const id = Math.floor(100000000 + Math.random() * 899999999);
-    localStorage.setItem("pzz_guest_id", id);
-    return id;
-  })());
-  const USER_NAME = tgUser ? (tgUser.username ? "@" + tgUser.username : tgUser.first_name) : ("Игрок #" + String(USER_ID).slice(-4));
+  function getUser() {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg && tg.ready) tg.ready();
+    const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+    if (u && u.id) {
+      return {
+        id: Number(u.id),
+        name: u.username ? "@" + u.username : (u.first_name || "Игрок")
+      };
+    }
+    let gid = Number(localStorage.getItem("pzz_guest_id"));
+    if (!gid) {
+      gid = Math.floor(100000000 + Math.random() * 899999999);
+      localStorage.setItem("pzz_guest_id", gid);
+    }
+    return { id: gid, name: "Игрок #" + String(gid).slice(-4) };
+  }
 
   async function sb(path, opts = {}) {
     const res = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
@@ -22,8 +32,8 @@
       },
       body: opts.body ? JSON.stringify(opts.body) : undefined
     });
-    if (!res.ok) throw new Error(await res.text());
     const txt = await res.text();
+    if (!res.ok) throw new Error(txt || ("HTTP " + res.status));
     return txt ? JSON.parse(txt) : null;
   }
 
@@ -41,8 +51,9 @@
   }
 
   async function syncFromCloud() {
+    const user = getUser();
     try {
-      const rows = await sb("players?tg_id=eq." + USER_ID + "&select=*");
+      const rows = await sb("players?tg_id=eq." + user.id + "&select=*");
       const local = findLocalSave();
       if (rows && rows.length > 0 && rows[0].save_data) {
         const cloudSave = rows[0].save_data;
@@ -56,6 +67,7 @@
   }
 
   async function syncToCloud() {
+    const user = getUser();
     const local = findLocalSave();
     if (!local) return;
     const d = local.data;
@@ -64,8 +76,8 @@
         method: "POST",
         prefer: "resolution=merge-duplicates",
         body: {
-          tg_id: USER_ID,
-          username: USER_NAME,
+          tg_id: user.id,
+          username: user.name,
           balance: Math.floor(d.bal || 0),
           phone_id: d.phone || "redmi9a",
           save_data: d,
@@ -76,21 +88,26 @@
   }
 
   const style = document.createElement("style");
-  style.textContent = "#btn-online-fab{position:fixed;right:14px;bottom:88px;z-index:90;display:flex;align-items:center;gap:7px;padding:10px 14px;border-radius:99px;background:var(--ink);color:var(--bg);font:800 11px var(--fb);box-shadow:0 8px 24px rgba(0,0,0,.45);border:1px solid rgba(var(--ink-rgb),.3)}.on-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e}#online-modal{position:fixed;inset:0;z-index:150;background:var(--bg);display:flex;flex-direction:column;padding:16px;overflow-y:auto}.om-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.om-title{font:800 18px var(--fd)}.om-close{padding:8px 14px;border-radius:12px;border:1px solid rgba(var(--ink-rgb),.3);font:800 12px var(--fb)}.om-tabs{display:flex;gap:8px;margin-bottom:14px}.om-tab{flex:1;padding:10px;border-radius:12px;border:1px solid rgba(var(--ink-rgb),.25);font:800 12px var(--fb);text-align:center}.om-tab.act{background:var(--ink);color:var(--bg)}.om-card{padding:12px 14px;border-radius:16px;border:1px solid rgba(var(--ink-rgb),.2);background:rgba(var(--ink-rgb),.05);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}.om-btn{padding:8px 12px;border-radius:10px;background:var(--ink);color:var(--bg);font:800 11px var(--fb);white-space:nowrap}.om-input{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(var(--ink-rgb),.3);background:rgba(var(--ink-rgb),.06);color:var(--ink);font:700 13px var(--fb);margin-bottom:8px}";
+  style.textContent = "#btn-online-fab{position:fixed;right:14px;top:68px;z-index:90;display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:rgba(var(--ink-rgb),.1);color:var(--ink);font:800 10px var(--fb);backdrop-filter:blur(10px);border:1px solid rgba(var(--ink-rgb),.25)}.on-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e}#online-modal{position:fixed;inset:0;z-index:150;background:var(--bg);display:flex;flex-direction:column;padding:16px;overflow-y:auto}.om-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.om-title{font:800 18px var(--fd)}.om-close{padding:8px 14px;border-radius:12px;border:1px solid rgba(var(--ink-rgb),.3);font:800 12px var(--fb)}.om-tabs{display:flex;gap:8px;margin-bottom:14px}.om-tab{flex:1;padding:10px;border-radius:12px;border:1px solid rgba(var(--ink-rgb),.25);font:800 12px var(--fb);text-align:center}.om-tab.act{background:var(--ink);color:var(--bg)}.om-card{padding:12px 14px;border-radius:16px;border:1px solid rgba(var(--ink-rgb),.2);background:rgba(var(--ink-rgb),.05);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}.om-btn{padding:8px 12px;border-radius:10px;background:var(--ink);color:var(--bg);font:800 11px var(--fb);white-space:nowrap}.om-input{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(var(--ink-rgb),.3);background:rgba(var(--ink-rgb),.06);color:var(--ink);font:700 13px var(--fb);margin-bottom:8px}";
   document.head.appendChild(style);
-
-  const fab = document.createElement("button");
+    const fab = document.createElement("button");
   fab.id = "btn-online-fab";
-  fab.innerHTML = '<i class="on-dot"></i><span id="on-cnt">Онлайн: 1</span> · Рынок и Топ';
+  fab.innerHTML = '<i class="on-dot"></i><span id="on-cnt">Онлайн: 1</span> · Топ и Рынок';
   document.body.appendChild(fab);
-    const modal = document.createElement("div");
+
+  const modal = document.createElement("div");
   modal.id = "online-modal";
   modal.hidden = true;
-  modal.innerHTML = '<div class="om-head"><div><div class="om-title">Phonezzz Онлайн</div><div style="font-size:11px;opacity:.6">' + USER_NAME + ' · Облако активно</div></div><button class="om-close" id="om-close">Закрыть ✕</button></div><div class="om-tabs"><button class="om-tab act" data-t="top">🏆 Топ-50</button><button class="om-tab" data-t="mkt">🛒 Рынок</button><button class="om-tab" data-t="ref">👥 Друзья</button></div><div id="om-body">Загрузка...</div>';
+  modal.innerHTML = '<div class="om-head"><div><div class="om-title">Phonezzz Онлайн</div><div style="font-size:11px;opacity:.6" id="om-uname">Загрузка...</div></div><button class="om-close" id="om-close">Закрыть ✕</button></div><div class="om-tabs"><button class="om-tab act" data-t="top">🏆 Топ-50</button><button class="om-tab" data-t="mkt">🛒 Рынок</button><button class="om-tab" data-t="ref">👥 Друзья</button></div><div id="om-body">Загрузка...</div>';
   document.body.appendChild(modal);
 
   let curTab = "top";
-  fab.onclick = () => { modal.hidden = false; renderOnlineTab(); };
+  fab.onclick = () => {
+    const u = getUser();
+    document.getElementById("om-uname").textContent = u.name + " (ID: " + u.id + ")";
+    modal.hidden = false;
+    renderOnlineTab();
+  };
   document.getElementById("om-close").onclick = () => { modal.hidden = true; };
   modal.querySelectorAll(".om-tab").forEach(b => {
     b.onclick = () => {
@@ -112,15 +129,17 @@
   }
 
   async function renderOnlineTab() {
+    const user = getUser();
     const body = document.getElementById("om-body");
-    body.innerHTML = '<div style="text-align:center;padding:20px;opacity:.6">Загрузка из облака...</div>';
+    body.innerHTML = '<div style="text-align:center;padding:20px;opacity:.6">Синхронизация с облаком...</div>';
     await syncToCloud();
 
     if (curTab === "top") {
       try {
         const top = await sb("players?select=tg_id,username,balance,phone_id&order=balance.desc&limit=50");
-        body.innerHTML = top.map((p, i) => '<div class="om-card" style="' + (p.tg_id === USER_ID ? 'border-color:var(--ink)' : '') + '"><div><div style="font:800 13px var(--fd)">#' + (i + 1) + ' ' + (p.username || 'Игрок') + '</div><div style="font-size:11px;opacity:.6">Смартфон: ' + p.phone_id + '</div></div><div style="font:800 13px var(--fb)">' + fmt(p.balance) + '</div></div>').join("") || "Пока пусто";
-      } catch (e) { body.innerHTML = "Ошибка загрузки топа"; }
+        const visible = (top || []).filter(p => !HIDE_IDS.includes(Number(p.tg_id)));
+        body.innerHTML = visible.map((p, i) => '<div class="om-card" style="' + (Number(p.tg_id) === user.id ? 'border-color:var(--ink)' : '') + '"><div><div style="font:800 13px var(--fd)">#' + (i + 1) + ' ' + (p.username || 'Игрок') + '</div><div style="font-size:11px;opacity:.6">Смартфон: ' + p.phone_id + '</div></div><div style="font:800 13px var(--fb)">' + fmt(p.balance) + '</div></div>').join("") || "Пока никого нет в рейтинге";
+      } catch (e) { body.innerHTML = '<div style="font-size:12px;opacity:.8">Ошибка топа: ' + e.message + '</div>'; }
     }
 
     if (curTab === "mkt") {
@@ -134,7 +153,7 @@
           ? '<select class="om-input" id="mkt-sel">' + sellable.map(id => '<option value="' + id + '">' + id + '</option>').join("") + '</select><input class="om-input" id="mkt-price" type="number" placeholder="Цена в ₽"><button class="om-btn" id="mkt-sell-btn">Выставить лот</button></div>'
           : '<div style="font-size:11px;opacity:.6">Купи хотя бы один телефон кроме Redmi 9A, чтобы выставить его на рынок.</div></div>';
         html += '<div style="font:800 11px var(--fd);margin:12px 0 8px;opacity:.6">ЛОТЫ ИГРОКОВ</div>';
-        html += (lots && lots.length) ? lots.map(l => '<div class="om-card"><div><div style="font:800 13px var(--fd)">' + l.phone_id + '</div><div style="font-size:11px;opacity:.6">Продавец: ' + l.seller_name + '</div></div>' + (l.seller_id === USER_ID ? '<button class="om-btn" onclick="window._pzzCancelLot(' + l.id + ',\'' + l.phone_id + '\')">Снять</button>' : '<button class="om-btn" onclick="window._pzzBuyLot(' + l.id + ',\'' + l.phone_id + '\',' + l.price + ',' + l.seller_id + ')">Купить ' + fmt(l.price) + '</button>') + '</div>').join("") : '<div style="opacity:.6;text-align:center;padding:16px">Лотов пока нет</div>';
+        html += (lots && lots.length) ? lots.map(l => '<div class="om-card"><div><div style="font:800 13px var(--fd)">' + l.phone_id + '</div><div style="font-size:11px;opacity:.6">Продавец: ' + l.seller_name + '</div></div>' + (Number(l.seller_id) === user.id ? '<button class="om-btn" onclick="window._pzzCancelLot(' + l.id + ',\'' + l.phone_id + '\')">Снять</button>' : '<button class="om-btn" onclick="window._pzzBuyLot(' + l.id + ',\'' + l.phone_id + '\',' + l.price + ',' + l.seller_id + ')">Купить ' + fmt(l.price) + '</button>') + '</div>').join("") : '<div style="opacity:.6;text-align:center;padding:16px">Лотов пока нет</div>';
         body.innerHTML = html;
 
         const sellBtn = document.getElementById("mkt-sell-btn");
@@ -147,16 +166,16 @@
             cur.data.owned = cur.data.owned.filter(x => x !== pid);
             if (cur.data.phone === pid) cur.data.phone = "redmi9a";
             localStorage.setItem(cur.key, JSON.stringify(cur.data));
-            await sb("market", { method: "POST", body: { seller_id: USER_ID, seller_name: USER_NAME, phone_id: pid, price } });
+            await sb("market", { method: "POST", body: { seller_id: user.id, seller_name: user.name, phone_id: pid, price } });
             await syncToCloud();
             location.reload();
           };
         }
-      } catch (e) { body.innerHTML = "Ошибка загрузки рынка"; }
+      } catch (e) { body.innerHTML = '<div style="font-size:12px;opacity:.8">Ошибка рынка: ' + e.message + '</div>'; }
     }
 
     if (curTab === "ref") {
-      const refLink = "https://t.me/" + BOT_USERNAME + "?start=ref_" + USER_ID;
+      const refLink = "https://" + "t.me/" + BOT_USERNAME + "?start=ref_" + user.id;
       body.innerHTML = '<div class="om-card" style="flex-direction:column;align-items:stretch;gap:10px"><div style="font:800 14px var(--fd)">Зови друзей в Phonezzz!</div><div style="font-size:12px;opacity:.75">Скидывай ссылку друзьям в Telegram, соревнуйтесь в Топ-50 и торгуйте смартфонами на рынке.</div><input class="om-input" readonly value="' + refLink + '" onclick="this.select()"><button class="om-btn" onclick="navigator.clipboard?.writeText(\'' + refLink + '\');alert(\'Ссылка скопирована!\')">Скопировать ссылку</button></div>';
     }
   }
@@ -190,6 +209,6 @@
     location.reload();
   };
 
-  syncFromCloud().then(() => { syncToCloud(); updateOnlineCounter(); });
+  setTimeout(() => { syncFromCloud().then(() => { syncToCloud(); updateOnlineCounter(); }); }, 800);
   setInterval(() => { syncToCloud(); updateOnlineCounter(); }, 15000);
 })();
