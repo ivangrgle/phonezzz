@@ -149,7 +149,7 @@
           const realBal = Math.max(Number(p.balance) || 0, Number(p.save_data && p.save_data.bal) || 0);
           return Object.assign({}, p, { realBal });
         }).sort((a, b) => b.realBal - a.realBal);
-        body.innerHTML = visible.map((p, i) => '<div class="om-card" style="' + (Number(p.tg_id) === user.id ? 'border-color:var(--ink)' : '') + '"><div><div style="font:800 13px var(--fd)">#' + (i + 1) + ' ' + (p.username || 'Игрок') + '</div><div style="font-size:11px;opacity:.6">Смартфон: ' + getPName(p.phone_id) + '</div></div><div style="font:800 13px var(--fb)">' + fmt(p.realBal) + '</div></div>').join("") || "Пока никого нет в рейтинге";
+        body.innerHTML = visible.map((p, i) => '<div class="om-card" style="' + (Number(p.tg_id) === user.id ? 'border-color:var(--ink)' : '') + '"><div><div style="font:800 13px var(--fd)">#' + (i + 1) + ' ' + (p.username || 'Игрок') + '</div><div style="font-size:11px;opacity:.6">Смартфон: ' + getPName((p.save_data && p.save_data.phone) || p.phone_id) + '</div></div><div style="font:800 13px var(--fb)">' + fmt(p.realBal) + '</div></div>').join("") || "Пока никого нет в рейтинге";
       } catch (e) { body.innerHTML = '<div style="font-size:12px;opacity:.8">Ошибка топа: ' + e.message + '</div>'; }
     }
         if (curTab === "mkt") {

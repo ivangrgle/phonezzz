@@ -294,14 +294,33 @@
     const tgU = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
     const isMe = (tgU && Number(tgU.id) === ADMIN_ID) || (document.getElementById("om-uname")?.textContent || "").includes(String(ADMIN_ID));
     if (!isMe) return;
-    const admBtn = document.createElement("button");
+        const admBtn = document.createElement("button");
     admBtn.id = "btn-pzz-adm";
     admBtn.className = "pzz-pill";
-    admBtn.style.cssText = "border-color:#ef4444;color:#ef4444";
+    admBtn.style.cssText = "position:fixed;left:14px;bottom:84px;z-index:140;border-color:#ef4444;color:#ef4444;touch-action:none;box-shadow:0 4px 14px rgba(0,0,0,.35)";
     admBtn.textContent = "🛠 Админ";
-    dock.appendChild(admBtn);
+    document.body.appendChild(admBtn);
+
+    let isDrag = false, sx = 0, sy = 0, bl = 14, bt = window.innerHeight - 115;
+    admBtn.ontouchstart = (e) => {
+      const t = e.touches[0];
+      isDrag = false; sx = t.clientX; sy = t.clientY;
+      const r = admBtn.getBoundingClientRect();
+      bl = r.left; bt = r.top;
+    };
+    admBtn.ontouchmove = (e) => {
+      const t = e.touches[0];
+      if (Math.abs(t.clientX - sx) > 6 || Math.abs(t.clientY - sy) > 6) isDrag = true;
+      if (!isDrag) return;
+      e.preventDefault();
+      admBtn.style.bottom = "auto";
+      admBtn.style.left = Math.max(6, Math.min(window.innerWidth - 85, bl + (t.clientX - sx))) + "px";
+      admBtn.style.top = Math.max(40, Math.min(window.innerHeight - 40, bt + (t.clientY - sy))) + "px";
+    };
+    
 
     admBtn.onclick = async () => {
+    	if (isDrag) { isDrag = false; return; }
       ov.hidden = false;
       ov.innerHTML = `<div class="pzz-hd"><div class="pzz-tt">🛠 Панель разработчика</div><button class="pzz-cl" id="pzz-x">Закрыть ✕</button></div><div style="text-align:center;padding:20px;opacity:.6">Загрузка игроков...</div>`;
       document.getElementById("pzz-x").onclick = () => { ov.hidden = true; };
