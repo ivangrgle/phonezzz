@@ -288,10 +288,14 @@
     if (typeof selectPhone === "function") selectPhone(id, false);
     ov.hidden = true;
   };
-    const ADMIN_ID = 5546223170;
-  const tgU = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
-  if (tgU && Number(tgU.id) === ADMIN_ID) {
+      const ADMIN_ID = 5546223170;
+  function checkAdmin() {
+    if (document.getElementById("btn-pzz-adm")) return;
+    const tgU = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+    const isMe = (tgU && Number(tgU.id) === ADMIN_ID) || (document.getElementById("om-uname")?.textContent || "").includes(String(ADMIN_ID));
+    if (!isMe) return;
     const admBtn = document.createElement("button");
+    admBtn.id = "btn-pzz-adm";
     admBtn.className = "pzz-pill";
     admBtn.style.cssText = "border-color:#ef4444;color:#ef4444";
     admBtn.textContent = "🛠 Админ";
@@ -375,5 +379,6 @@
       document.getElementById("adm-plr-ph").onclick = () => modPlr(0, true);
     };
   }
-  
+  checkAdmin();
+setTimeout(checkAdmin, 1500);
 })();
