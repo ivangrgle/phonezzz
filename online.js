@@ -142,18 +142,22 @@
       } catch (e) { body.innerHTML = '<div style="font-size:12px;opacity:.8">Ошибка топа: ' + e.message + '</div>'; }
     }
 
-    if (curTab === "mkt") {
+     if (curTab === "mkt") {
       const local = findLocalSave();
-      const owned = (local && local.data && local.data.owned) || ["redmi9a"];
+      const bOwned = JSON.parse(localStorage.getItem("pzz_ext_owned") || "[]");
+      const rawOwned = (local && local.data && local.data.owned) || ["redmi9a"];
+      const sOwned = (typeof S !== "undefined" && S && Array.isArray(S.owned)) ? S.owned : [];
+      const owned = [...new Set([...rawOwned, ...sOwned, ...(Array.isArray(bOwned) ? bOwned : [])])];
       const sellable = owned.filter(id => id !== "redmi9a");
+      const getPName = (id) => (typeof PHONES !== "undefined" && PHONES.find(x => x.id === id)?.name) || id;
       try {
         const lots = await sb("market?select=*&order=created_at.desc&limit=30");
         let html = '<div class="om-card" style="flex-direction:column;align-items:stretch"><div style="font:800 12px var(--fd)">Продать свой смартфон</div>';
         html += sellable.length
-          ? '<select class="om-input" id="mkt-sel">' + sellable.map(id => '<option value="' + id + '">' + id + '</option>').join("") + '</select><input class="om-input" id="mkt-price" type="number" placeholder="Цена в ₽"><button class="om-btn" id="mkt-sell-btn">Выставить лот</button></div>'
+          ? '<select class="om-input" id="mkt-sel">' + sellable.map(id => '<option value="' + id + '">' + getPName(id) + '</option>').join("") + '</select><input class="om-input" id="mkt-price" type="number" placeholder="Цена в ₽"><button class="om-btn" id="mkt-sell-btn">Выставить лот</button></div>'
           : '<div style="font-size:11px;opacity:.6">Купи хотя бы один телефон кроме Redmi 9A, чтобы выставить его на рынок.</div></div>';
         html += '<div style="font:800 11px var(--fd);margin:12px 0 8px;opacity:.6">ЛОТЫ ИГРОКОВ</div>';
-        html += (lots && lots.length) ? lots.map(l => '<div class="om-card"><div><div style="font:800 13px var(--fd)">' + l.phone_id + '</div><div style="font-size:11px;opacity:.6">Продавец: ' + l.seller_name + '</div></div>' + (Number(l.seller_id) === user.id ? '<button class="om-btn" onclick="window._pzzCancelLot(' + l.id + ',\'' + l.phone_id + '\')">Снять</button>' : '<button class="om-btn" onclick="window._pzzBuyLot(' + l.id + ',\'' + l.phone_id + '\',' + l.price + ',' + l.seller_id + ')">Купить ' + fmt(l.price) + '</button>') + '</div>').join("") : '<div style="opacity:.6;text-align:center;padding:16px">Лотов пока нет</div>';
+        html += (lots && lots.length) ? lots.map(l => '<div class="om-card"><div><div style="font:800 13px var(--fd)">' + getPName(l.phone_id) + '</div><div style="font-size:11px;opacity:.6">Продавец: ' + l.seller_name + '</div></div>' + (Number(l.seller_id) === user.id ? '<button class="om-btn" onclick="window._pzzCancelLot(' + l.id + ',\'' + l.phone_id + '\')">Снять</button>' : '<button class="om-btn" onclick="window._pzzBuyLot(' + l.id + ',\'' + l.phone_id + '\',' + l.price + ',' + l.seller_id + ')">Купить ' + fmt(l.price) + '</button>') + '</div>').join("") : '<div style="opacity:.6;text-align:center;padding:16px">Лотов пока нет</div>';
         body.innerHTML = html;
 
         const sellBtn = document.getElementById("mkt-sell-btn");
@@ -165,6 +169,10 @@
             const cur = findLocalSave();
             cur.data.owned = cur.data.owned.filter(x => x !== pid);
             if (cur.data.phone === pid) cur.data.phone = "redmi9a";
+            const ext = JSON.parse(localStorage.getItem("pzz_ext_owned") || "[]").filter(x => x !== pid);
+            localStorage.setItem("pzz_ext_owned", JSON.stringify(ext));
+            if (localStorage.getItem("pzz_ext_phone") === pid) localStorage.setItem("pzz_ext_phone", "redmi9a");
+            cur.data.last = Date.now() + 10000;
             localStorage.setItem(cur.key, JSON.stringify(cur.data));
             await sb("market", { method: "POST", body: { seller_id: user.id, seller_name: user.name, phone_id: pid, price } });
             await syncToCloud();
@@ -185,6 +193,9 @@
     if (!cur || cur.data.bal < price) return alert("Не хватает рублей!");
     cur.data.bal -= price;
     if (!cur.data.owned.includes(phoneId)) cur.data.owned.push(phoneId);
+    const ext = JSON.parse(localStorage.getItem("pzz_ext_owned") || "[]");
+    if (!ext.includes(phoneId)) { ext.push(phoneId); localStorage.setItem("pzz_ext_owned", JSON.stringify(ext)); }
+    cur.data.last = Date.now() + 10000;
     localStorage.setItem(cur.key, JSON.stringify(cur.data));
     await sb("market?id=eq." + lotId, { method: "DELETE" });
     try {
@@ -196,14 +207,16 @@
       }
     } catch (e) {}
     await syncToCloud();
-    alert("Куплено: " + phoneId + "!");
+    alert("Куплено!");
     location.reload();
   };
 
   window._pzzCancelLot = async (lotId, phoneId) => {
     const cur = findLocalSave();
     if (cur && !cur.data.owned.includes(phoneId)) cur.data.owned.push(phoneId);
-    localStorage.setItem(cur.key, JSON.stringify(cur.data));
+    const ext = JSON.parse(localStorage.getItem("pzz_ext_owned") || "[]");
+    if (!ext.includes(phoneId)) { ext.push(phoneId); localStorage.setItem("pzz_ext_owned", JSON.stringify(ext)); }
+    if (cur) { cur.data.last = Date.now() + 10000; localStorage.setItem(cur.key, JSON.stringify(cur.data)); }
     await sb("market?id=eq." + lotId, { method: "DELETE" });
     await syncToCloud();
     location.reload();
