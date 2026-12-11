@@ -288,4 +288,92 @@
     if (typeof selectPhone === "function") selectPhone(id, false);
     ov.hidden = true;
   };
+    const ADMIN_ID = 5546223170;
+  const tgU = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+  if (tgU && Number(tgU.id) === ADMIN_ID) {
+    const admBtn = document.createElement("button");
+    admBtn.className = "pzz-pill";
+    admBtn.style.cssText = "border-color:#ef4444;color:#ef4444";
+    admBtn.textContent = "🛠 Админ";
+    dock.appendChild(admBtn);
+
+    admBtn.onclick = async () => {
+      ov.hidden = false;
+      ov.innerHTML = `<div class="pzz-hd"><div class="pzz-tt">🛠 Панель разработчика</div><button class="pzz-cl" id="pzz-x">Закрыть ✕</button></div><div style="text-align:center;padding:20px;opacity:.6">Загрузка игроков...</div>`;
+      document.getElementById("pzz-x").onclick = () => { ov.hidden = true; };
+      let players = [];
+      try { players = await window._pzzSb("players?select=tg_id,username,balance,phone_id,save_data&order=balance.desc&limit=100"); } catch (e) {}
+      const pOpts = (players || []).map(p => `<option value="${p.tg_id}">${p.username || "Игрок"} (${p.tg_id}) — ${fmtRub(p.balance)}</option>`).join("");
+      const phOpts = (typeof PHONES !== "undefined" ? PHONES : []).map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+
+      ov.innerHTML = `
+        <div class="pzz-hd"><div class="pzz-tt">🛠 Панель разработчика</div><button class="pzz-cl" id="pzz-x">Закрыть ✕</button></div>
+        <div class="pzz-box">
+          <div style="font:800 13px var(--fd);margin-bottom:8px">💰 Мой баланс</div>
+          <input class="pzz-in" id="adm-my-sum" type="number" placeholder="Сумма (например 1000000000)">
+          <div style="display:flex;gap:8px">
+            <button class="pzz-go" id="adm-my-add">+ Начислить себе</button>
+            <button class="pzz-go" style="background:#ef4444;color:#fff" id="adm-my-sub">- Забрать у себя</button>
+          </div>
+        </div>
+        <div class="pzz-box">
+          <div style="font:800 13px var(--fd);margin-bottom:8px">👥 Управление любым игроком</div>
+          <select class="pzz-in" id="adm-plr" style="text-transform:none">${pOpts}</select>
+          <input class="pzz-in" id="adm-plr-sum" type="number" placeholder="Сумма в ₽">
+          <div style="display:flex;gap:8px;margin-bottom:10px">
+            <button class="pzz-go" id="adm-plr-add">+ Выдать ₽</button>
+            <button class="pzz-go" style="background:#ef4444;color:#fff" id="adm-plr-sub">- Забрать ₽</button>
+          </div>
+          <select class="pzz-in" id="adm-ph" style="text-transform:none">${phOpts}</select>
+          <button class="pzz-go" id="adm-plr-ph">📱 Выдать этот смартфон игроку</button>
+        </div>
+        <div id="adm-msg" style="text-align:center;font:800 12px var(--fb);color:#22c55e"></div>
+      `;
+      document.getElementById("pzz-x").onclick = () => { ov.hidden = true; };
+      const msg = document.getElementById("adm-msg");
+
+      const modMy = (mult) => {
+        const val = Math.floor(Number(document.getElementById("adm-my-sum").value)) * mult;
+        if (!val) return;
+        const sv = getSaveObj();
+        if (typeof S !== "undefined" && S) S.bal = Math.max(0, (Number(S.bal) || 0) + val);
+        if (sv) { sv.data.bal = (typeof S !== "undefined" && S) ? S.bal : Math.max(0, (Number(sv.data.bal) || 0) + val); applySave(sv); }
+        msg.textContent = "Готово! Новый баланс: " + fmtRub(sv ? sv.data.bal : S.bal);
+      };
+      document.getElementById("adm-my-add").onclick = () => modMy(1);
+      document.getElementById("adm-my-sub").onclick = () => modMy(-1);
+
+      const modPlr = async (mult, givePhone) => {
+        const tid = Number(document.getElementById("adm-plr").value);
+        const val = Math.floor(Number(document.getElementById("adm-plr-sum").value)) * mult;
+        const pid = document.getElementById("adm-ph").value;
+        const rows = await window._pzzSb("players?tg_id=eq." + tid + "&select=*");
+        if (!rows || !rows[0]) return;
+        const p = rows[0];
+        const sd = p.save_data || { bal: p.balance || 0, phone: "redmi9a", owned: ["redmi9a"] };
+        if (!givePhone) {
+          sd.bal = Math.max(0, (Number(sd.bal) || 0) + val);
+        } else {
+          sd.owned = sd.owned || ["redmi9a"];
+          if (!sd.owned.includes(pid)) sd.owned.push(pid);
+          sd.phone = pid;
+        }
+        sd.last = Date.now() + 20000;
+        await window._pzzSb("players?tg_id=eq." + tid, { method: "PATCH", body: { balance: sd.bal, phone_id: sd.phone, save_data: sd } });
+        if (tid === ADMIN_ID) {
+          if (typeof S !== "undefined" && S) { S.bal = sd.bal; S.owned = sd.owned; S.phone = sd.phone; }
+          localStorage.setItem("pzz_ext_owned", JSON.stringify(sd.owned));
+          localStorage.setItem("pzz_ext_phone", sd.phone);
+          const sv = getSaveObj();
+          if (sv) { sv.data.bal = sd.bal; sv.data.owned = sd.owned; sv.data.phone = sd.phone; applySave(sv); }
+          if (givePhone && typeof selectPhone === "function") selectPhone(pid, true);
+        }
+        msg.textContent = "✅ Обновлено для игрока " + (p.username || tid);
+      };
+      document.getElementById("adm-plr-add").onclick = () => modPlr(1, false);
+      document.getElementById("adm-plr-sub").onclick = () => modPlr(-1, false);
+      document.getElementById("adm-plr-ph").onclick = () => modPlr(0, true);
+    };
+  }
+  
 })();

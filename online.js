@@ -66,11 +66,17 @@
     } catch (e) {}
   }
 
-  async function syncToCloud() {
+    async function syncToCloud() {
     const user = getUser();
     const local = findLocalSave();
-    if (!local) return;
-    const d = local.data;
+    const liveS = (typeof S !== "undefined" && S) ? S : null;
+    const d = liveS ? Object.assign({}, (local && local.data) || {}, {
+      bal: liveS.bal,
+      phone: liveS.phone,
+      owned: liveS.owned,
+      lv: liveS.lv
+    }) : (local && local.data);
+    if (!d) return;
     try {
       await sb("players", {
         method: "POST",
@@ -78,7 +84,7 @@
         body: {
           tg_id: user.id,
           username: user.name,
-          balance: Math.floor(d.bal || 0),
+          balance: Math.floor(Number(d.bal) || 0),
           phone_id: d.phone || "redmi9a",
           save_data: d,
           last_seen: new Date().toISOString()
@@ -90,7 +96,8 @@
   const style = document.createElement("style");
   style.textContent = "#btn-online-fab{position:fixed;right:14px;top:68px;z-index:90;display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:rgba(var(--ink-rgb),.1);color:var(--ink);font:800 10px var(--fb);backdrop-filter:blur(10px);border:1px solid rgba(var(--ink-rgb),.25)}.on-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e}#online-modal{position:fixed;inset:0;z-index:150;background:var(--bg);display:flex;flex-direction:column;padding:16px;overflow-y:auto}.om-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.om-title{font:800 18px var(--fd)}.om-close{padding:8px 14px;border-radius:12px;border:1px solid rgba(var(--ink-rgb),.3);font:800 12px var(--fb)}.om-tabs{display:flex;gap:8px;margin-bottom:14px}.om-tab{flex:1;padding:10px;border-radius:12px;border:1px solid rgba(var(--ink-rgb),.25);font:800 12px var(--fb);text-align:center}.om-tab.act{background:var(--ink);color:var(--bg)}.om-card{padding:12px 14px;border-radius:16px;border:1px solid rgba(var(--ink-rgb),.2);background:rgba(var(--ink-rgb),.05);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}.om-btn{padding:8px 12px;border-radius:10px;background:var(--ink);color:var(--bg);font:800 11px var(--fb);white-space:nowrap}.om-input{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(var(--ink-rgb),.3);background:rgba(var(--ink-rgb),.06);color:var(--ink);font:700 13px var(--fb);margin-bottom:8px}";
   document.head.appendChild(style);
-    const fab = document.createElement("button");
+
+  const fab = document.createElement("button");
   fab.id = "btn-online-fab";
   fab.innerHTML = '<i class="on-dot"></i><span id="on-cnt">Онлайн: 1</span> · Топ и Рынок';
   document.body.appendChild(fab);
@@ -119,6 +126,7 @@
   });
 
   function fmt(n) { return Math.floor(Number(n) || 0).toLocaleString("ru-RU") + " ₽"; }
+  const getPName = (id) => (typeof PHONES !== "undefined" && PHONES.find(x => x.id === id)?.name) || id;
 
   async function updateOnlineCounter() {
     try {
@@ -136,20 +144,21 @@
 
     if (curTab === "top") {
       try {
-        const top = await sb("players?select=tg_id,username,balance,phone_id&order=balance.desc&limit=50");
-        const visible = (top || []).filter(p => !HIDE_IDS.includes(Number(p.tg_id)));
-        body.innerHTML = visible.map((p, i) => '<div class="om-card" style="' + (Number(p.tg_id) === user.id ? 'border-color:var(--ink)' : '') + '"><div><div style="font:800 13px var(--fd)">#' + (i + 1) + ' ' + (p.username || 'Игрок') + '</div><div style="font-size:11px;opacity:.6">Смартфон: ' + p.phone_id + '</div></div><div style="font:800 13px var(--fb)">' + fmt(p.balance) + '</div></div>').join("") || "Пока никого нет в рейтинге";
+        const top = await sb("players?select=tg_id,username,balance,phone_id,save_data&order=balance.desc&limit=50");
+        const visible = (top || []).filter(p => !HIDE_IDS.includes(Number(p.tg_id))).map(p => {
+          const realBal = Math.max(Number(p.balance) || 0, Number(p.save_data && p.save_data.bal) || 0);
+          return Object.assign({}, p, { realBal });
+        }).sort((a, b) => b.realBal - a.realBal);
+        body.innerHTML = visible.map((p, i) => '<div class="om-card" style="' + (Number(p.tg_id) === user.id ? 'border-color:var(--ink)' : '') + '"><div><div style="font:800 13px var(--fd)">#' + (i + 1) + ' ' + (p.username || 'Игрок') + '</div><div style="font-size:11px;opacity:.6">Смартфон: ' + getPName(p.phone_id) + '</div></div><div style="font:800 13px var(--fb)">' + fmt(p.realBal) + '</div></div>').join("") || "Пока никого нет в рейтинге";
       } catch (e) { body.innerHTML = '<div style="font-size:12px;opacity:.8">Ошибка топа: ' + e.message + '</div>'; }
     }
-
-     if (curTab === "mkt") {
+        if (curTab === "mkt") {
       const local = findLocalSave();
       const bOwned = JSON.parse(localStorage.getItem("pzz_ext_owned") || "[]");
       const rawOwned = (local && local.data && local.data.owned) || ["redmi9a"];
       const sOwned = (typeof S !== "undefined" && S && Array.isArray(S.owned)) ? S.owned : [];
       const owned = [...new Set([...rawOwned, ...sOwned, ...(Array.isArray(bOwned) ? bOwned : [])])];
       const sellable = owned.filter(id => id !== "redmi9a");
-      const getPName = (id) => (typeof PHONES !== "undefined" && PHONES.find(x => x.id === id)?.name) || id;
       try {
         const lots = await sb("market?select=*&order=created_at.desc&limit=30");
         let html = '<div class="om-card" style="flex-direction:column;align-items:stretch"><div style="font:800 12px var(--fd)">Продать свой смартфон</div>';
@@ -166,17 +175,18 @@
             const pid = document.getElementById("mkt-sel").value;
             const price = Math.max(100, Math.floor(Number(document.getElementById("mkt-price").value)));
             if (!price) return alert("Укажи цену!");
-            const cur = findLocalSave();
-            cur.data.owned = cur.data.owned.filter(x => x !== pid);
-            if (cur.data.phone === pid) cur.data.phone = "redmi9a";
+            if (typeof S !== "undefined" && S) {
+              S.owned = S.owned.filter(x => x !== pid);
+              if (S.phone === pid && typeof selectPhone === "function") selectPhone("redmi9a", true);
+            }
             const ext = JSON.parse(localStorage.getItem("pzz_ext_owned") || "[]").filter(x => x !== pid);
             localStorage.setItem("pzz_ext_owned", JSON.stringify(ext));
             if (localStorage.getItem("pzz_ext_phone") === pid) localStorage.setItem("pzz_ext_phone", "redmi9a");
-            cur.data.last = Date.now() + 10000;
-            localStorage.setItem(cur.key, JSON.stringify(cur.data));
+            if (typeof save === "function") try { save(); } catch (e) {}
+            if (typeof renderShop === "function") try { renderShop(); } catch (e) {}
             await sb("market", { method: "POST", body: { seller_id: user.id, seller_name: user.name, phone_id: pid, price } });
             await syncToCloud();
-            location.reload();
+            renderOnlineTab();
           };
         }
       } catch (e) { body.innerHTML = '<div style="font-size:12px;opacity:.8">Ошибка рынка: ' + e.message + '</div>'; }
@@ -188,40 +198,53 @@
     }
   }
 
-  window._pzzBuyLot = async (lotId, phoneId, price, sellerId) => {
-    const cur = findLocalSave();
-    if (!cur || cur.data.bal < price) return alert("Не хватает рублей!");
-    cur.data.bal -= price;
-    if (!cur.data.owned.includes(phoneId)) cur.data.owned.push(phoneId);
+  function grantPhoneLocally(phoneId, deltaBal) {
+    if (typeof S !== "undefined" && S) {
+      S.bal = Math.max(0, (Number(S.bal) || 0) + (deltaBal || 0));
+      if (!S.owned.includes(phoneId)) S.owned.push(phoneId);
+    }
     const ext = JSON.parse(localStorage.getItem("pzz_ext_owned") || "[]");
     if (!ext.includes(phoneId)) { ext.push(phoneId); localStorage.setItem("pzz_ext_owned", JSON.stringify(ext)); }
-    cur.data.last = Date.now() + 10000;
-    localStorage.setItem(cur.key, JSON.stringify(cur.data));
+    const cur = findLocalSave();
+    if (cur) {
+      cur.data.bal = (typeof S !== "undefined" && S) ? S.bal : Math.max(0, (Number(cur.data.bal) || 0) + (deltaBal || 0));
+      if (!cur.data.owned.includes(phoneId)) cur.data.owned.push(phoneId);
+      cur.data.last = Date.now() + 15000;
+      localStorage.setItem(cur.key, JSON.stringify(cur.data));
+    }
+    if (typeof save === "function") try { save(); } catch (e) {}
+    if (typeof render === "function") try { render(); } catch (e) {}
+    if (typeof renderShop === "function") try { renderShop(); } catch (e) {}
+  }
+
+  window._pzzBuyLot = async (lotId, phoneId, price, sellerId) => {
+    const curBal = (typeof S !== "undefined" && S) ? Number(S.bal) : Number(findLocalSave()?.data?.bal || 0);
+    if (curBal < price) return alert("Не хватает рублей!");
     await sb("market?id=eq." + lotId, { method: "DELETE" });
+    grantPhoneLocally(phoneId, -price);
     try {
       const sRows = await sb("players?tg_id=eq." + sellerId + "&select=balance,save_data");
       if (sRows && sRows[0]) {
         const sData = sRows[0].save_data || {};
         sData.bal = (Number(sData.bal) || 0) + price;
+        sData.last = Date.now() + 15000;
         await sb("players?tg_id=eq." + sellerId, { method: "PATCH", body: { balance: Number(sRows[0].balance || 0) + price, save_data: sData } });
       }
     } catch (e) {}
     await syncToCloud();
-    alert("Куплено!");
-    location.reload();
+    alert("Куплено: " + getPName(phoneId) + "!");
+    renderOnlineTab();
   };
 
   window._pzzCancelLot = async (lotId, phoneId) => {
-    const cur = findLocalSave();
-    if (cur && !cur.data.owned.includes(phoneId)) cur.data.owned.push(phoneId);
-    const ext = JSON.parse(localStorage.getItem("pzz_ext_owned") || "[]");
-    if (!ext.includes(phoneId)) { ext.push(phoneId); localStorage.setItem("pzz_ext_owned", JSON.stringify(ext)); }
-    if (cur) { cur.data.last = Date.now() + 10000; localStorage.setItem(cur.key, JSON.stringify(cur.data)); }
     await sb("market?id=eq." + lotId, { method: "DELETE" });
+    grantPhoneLocally(phoneId, 0);
     await syncToCloud();
-    location.reload();
+    alert("Снято с продажи и возвращено в коллекцию: " + getPName(phoneId));
+    renderOnlineTab();
   };
 
+  window._pzzSb = sb;
   setTimeout(() => { syncFromCloud().then(() => { syncToCloud(); updateOnlineCounter(); }); }, 800);
-  setInterval(() => { syncToCloud(); updateOnlineCounter(); }, 15000);
+  setInterval(() => { syncToCloud(); updateOnlineCounter(); }, 10000);
 })();
